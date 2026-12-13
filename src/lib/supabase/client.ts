@@ -3,10 +3,8 @@ import { getClientEnv } from "@/lib/env";
 
 /** Create a Supabase browser client using validated public environment variables. */
 export function createSupabaseBrowserClient() {
-  const { NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY } =
-    getClientEnv();
-  return createBrowserClient(
-    NEXT_PUBLIC_SUPABASE_URL,
-    NEXT_PUBLIC_SUPABASE_ANON_KEY
-  );
+  const { NEXT_PUBLIC_SUPABASE_URL, supabasePublicKey } = getClientEnv();
+  return createBrowserClient(NEXT_PUBLIC_SUPABASE_URL, supabasePublicKey);
 }
+
+export const createClient = createSupabaseBrowserClient;

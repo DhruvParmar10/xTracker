@@ -15,10 +15,30 @@ const optionalNonEmpty = z.preprocess(
   z.string().min(1).optional()
 );
 
-export const clientEnvSchema = z.object({
-  NEXT_PUBLIC_SUPABASE_URL: z.url(),
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
-});
+export const clientEnvSchema = z
+  .object({
+    NEXT_PUBLIC_SUPABASE_URL: z.url(),
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalNonEmpty,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: optionalNonEmpty,
+  })
+  .superRefine((data, ctx) => {
+    if (
+      !data.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY &&
+      !data.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["NEXT_PUBLIC_SUPABASE_ANON_KEY"],
+        message:
+          "Either NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY is required",
+      });
+    }
+  })
+  .transform((data) => ({
+    ...data,
+    supabasePublicKey: (data.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+      data.NEXT_PUBLIC_SUPABASE_ANON_KEY) as string,
+  }));
 
 export const serverEnvSchema = z
   .object({
@@ -27,7 +47,8 @@ export const serverEnvSchema = z
       .default("development"),
     DATABASE_URL: z.string().min(1),
     NEXT_PUBLIC_SUPABASE_URL: z.url(),
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalNonEmpty,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: optionalNonEmpty,
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
     CRON_SECRET: z.string().min(1),
     RESEND_API_KEY: z.string().min(1),
@@ -50,6 +71,17 @@ export const serverEnvSchema = z
   })
   .superRefine((data, ctx) => {
     if (
+      !data.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY &&
+      !data.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["NEXT_PUBLIC_SUPABASE_ANON_KEY"],
+        message:
+          "Either NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY is required",
+      });
+    }
+    if (
       data.NODE_ENV === "production" &&
       data.DRY_RUN_NOTIFICATIONS === undefined
     ) {
@@ -63,6 +95,8 @@ export const serverEnvSchema = z
   })
   .transform((data) => ({
     ...data,
+    supabasePublicKey: (data.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+      data.NEXT_PUBLIC_SUPABASE_ANON_KEY) as string,
     DRY_RUN_NOTIFICATIONS:
       data.DRY_RUN_NOTIFICATIONS !== undefined
         ? data.DRY_RUN_NOTIFICATIONS === "true"
@@ -172,6 +206,8 @@ export function getClientEnv(): ClientEnv {
   return parseClientEnv({
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   });
 }
 

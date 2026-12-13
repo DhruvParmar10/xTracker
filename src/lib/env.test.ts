@@ -58,12 +58,27 @@ describe("env validation", () => {
     );
   });
 
-  it("validates client env", () => {
-    const env = parseClientEnv({
+  it("validates client env with anon or publishable key", () => {
+    const anonEnv = parseClientEnv({
       NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key",
     });
-    expect(env.NEXT_PUBLIC_SUPABASE_URL).toBe("https://example.supabase.co");
+    expect(anonEnv.NEXT_PUBLIC_SUPABASE_URL).toBe(
+      "https://example.supabase.co"
+    );
+    expect(anonEnv.supabasePublicKey).toBe("anon-key");
+
+    const publishableEnv = parseClientEnv({
+      NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_123",
+    });
+    expect(publishableEnv.supabasePublicKey).toBe("sb_publishable_123");
+
+    expect(() =>
+      parseClientEnv({
+        NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
+      })
+    ).toThrow(/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
   });
 
   it("rejects non-URL NEXT_PUBLIC_SUPABASE_URL", () => {
