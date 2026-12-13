@@ -4,9 +4,9 @@ import { getClientEnv } from "@/lib/env";
 
 /** Create a per-request Supabase server client bound to Next.js cookies. */
 export async function createSupabaseServerClient() {
+  const cookieStore = await cookies();
   const { NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY } =
     getClientEnv();
-  const cookieStore = await cookies();
 
   return createServerClient(
     NEXT_PUBLIC_SUPABASE_URL,
