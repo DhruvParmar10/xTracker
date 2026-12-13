@@ -15,7 +15,6 @@ async function DashboardContent() {
       items={data.items}
       members={data.members}
       categories={data.categories}
-      recentRenewals={data.recentRenewals}
       currentMemberId={member.id}
       currentMemberName={member.name}
       isAdmin={member.role === "admin"}

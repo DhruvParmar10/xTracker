@@ -10,7 +10,6 @@ import {
   PlusIcon,
   RefreshCwIcon,
   SearchIcon,
-  SparklesIcon,
   XIcon,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -36,7 +35,6 @@ import type {
   CategoryOption,
   ItemListRecord,
   MemberOption,
-  RenewalHistoryRecord,
 } from "@/lib/items/queries";
 import { cn } from "cn";
 import { sendTestReminderAction } from "./actions";
@@ -45,7 +43,6 @@ type DashboardClientProps = {
   items: ItemListRecord[];
   members: MemberOption[];
   categories: CategoryOption[];
-  recentRenewals: RenewalHistoryRecord[];
   currentMemberId: string;
   currentMemberName: string;
   isAdmin: boolean;
@@ -58,7 +55,6 @@ export function DashboardClient({
   items,
   members,
   categories,
-  recentRenewals,
   currentMemberId,
   currentMemberName,
   isAdmin,
@@ -614,88 +610,6 @@ export function DashboardClient({
                   );
                 })
               )}
-            </CardContent>
-          </Card>
-
-          <Card className="rounded-2xl border-slate-200/80 bg-white shadow-xs">
-            <CardHeader className="pb-3">
-              <CardTitle className="font-heading text-lg font-semibold text-slate-950">
-                Recent Renewals
-              </CardTitle>
-              <CardDescription>
-                Latest renewal history recorded in household vault
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Electric-lime forecast bar strip */}
-              <div className="space-y-2 rounded-xl bg-slate-50/80 p-3.5">
-                {forecastBuckets.map((bucket) => {
-                  const widthPercent =
-                    bucket.count > 0
-                      ? Math.max(
-                          14,
-                          Math.round((bucket.count / maxBucketCount) * 100)
-                        )
-                      : 6;
-                  return (
-                    <div
-                      key={bucket.monthKey}
-                      className="grid grid-cols-[minmax(0,1fr)_32px] items-center gap-2.5 text-[11px]"
-                    >
-                      <div className="h-2.5 overflow-hidden rounded-full bg-slate-200/75">
-                        <div
-                          className={cn(
-                            "h-full rounded-full transition-all",
-                            bucket.count > 0 ? "bg-[#c8eb3c]" : "bg-slate-200"
-                          )}
-                          style={{ width: `${widthPercent}%` }}
-                        />
-                      </div>
-                      <span className="text-right font-medium text-slate-500">
-                        {bucket.label}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {recentRenewals.length === 0 ? (
-                <p className="py-2 text-center text-sm text-slate-500">
-                  No renewals recorded yet.
-                </p>
-              ) : (
-                <div className="divide-y divide-slate-100">
-                  {recentRenewals.slice(0, 5).map((renewal) => (
-                    <div
-                      key={renewal.id}
-                      className="flex items-center justify-between gap-3 py-2.5 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-slate-900">
-                          {renewal.itemTitle}
-                        </p>
-                        <p className="font-mono text-[11px] text-slate-500">
-                          {renewal.oldExpiry} → {renewal.newExpiry}
-                        </p>
-                      </div>
-                      <span className="shrink-0 font-mono text-[11px] text-slate-400">
-                        {renewal.renewedAt.slice(0, 10)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <Link
-                href="/items"
-                className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <SparklesIcon className="size-3.5 text-primary" />
-                  Manage full household inventory
-                </span>
-                <ArrowRightIcon className="size-3.5 text-slate-500" />
-              </Link>
             </CardContent>
           </Card>
         </div>
