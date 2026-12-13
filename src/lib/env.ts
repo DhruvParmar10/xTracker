@@ -107,6 +107,11 @@ export const databaseEnvSchema = z.object({
   DATABASE_URL: z.string().min(1),
 });
 
+export const supabaseAdminEnvSchema = z.object({
+  NEXT_PUBLIC_SUPABASE_URL: z.url(),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+});
+
 export const whatsappEnvSchema = z.object({
   WHATSAPP_ACCESS_TOKEN: z.string().min(1),
   WHATSAPP_PHONE_NUMBER_ID: z.string().min(1),
@@ -128,6 +133,7 @@ export const seedEnvSchema = z.object({
 export type ClientEnv = z.infer<typeof clientEnvSchema>;
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 export type DatabaseEnv = z.infer<typeof databaseEnvSchema>;
+export type SupabaseAdminEnv = z.infer<typeof supabaseAdminEnvSchema>;
 export type WhatsAppEnv = z.infer<typeof whatsappEnvSchema>;
 export type OcrEnv = z.infer<typeof ocrEnvSchema>;
 export type SeedEnv = z.infer<typeof seedEnvSchema>;
@@ -168,6 +174,17 @@ export function parseDatabaseEnv(
   const result = databaseEnvSchema.safeParse(raw);
   if (!result.success) {
     throw formatZodError("database", result.error);
+  }
+  return result.data;
+}
+
+/** Validate Supabase admin (service role) environment variables. */
+export function parseSupabaseAdminEnv(
+  raw: Record<string, string | undefined>
+): SupabaseAdminEnv {
+  const result = supabaseAdminEnvSchema.safeParse(raw);
+  if (!result.success) {
+    throw formatZodError("Supabase admin", result.error);
   }
   return result.data;
 }
@@ -219,6 +236,11 @@ export function getServerEnv(): ServerEnv {
 /** Load and validate database connection environment variables from process.env. */
 export function getDatabaseEnv(): DatabaseEnv {
   return parseDatabaseEnv(process.env);
+}
+
+/** Load and validate Supabase admin environment variables from process.env. */
+export function getSupabaseAdminEnv(): SupabaseAdminEnv {
+  return parseSupabaseAdminEnv(process.env);
 }
 
 /** Load and validate WhatsApp environment variables from process.env. */
