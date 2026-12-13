@@ -1,0 +1,133 @@
+import { describe, expect, it, vi } from "vitest";
+import { runReminders, type LoadedReminderData } from "@/lib/reminders/run";
+
+const sampleData: LoadedReminderData = {
+  items: [
+    {
+      id: "item-1",
+      title: "Passport",
+      ownerMemberId: "mem-1",
+      categoryId: "cat-1",
+      expiryDate: "2026-06-08",
+      offsetsOverride: null,
+      status: "active",
+    },
+    {
+      id: "item-2",
+      title: "Insurance",
+      ownerMemberId: "mem-2",
+      categoryId: "cat-1",
+      expiryDate: "2026-06-08",
+      offsetsOverride: null,
+      status: "active",
+    },
+  ],
+  categories: [{ id: "cat-1", name: "Passport", defaultOffsets: [30, 7, 1] }],
+  watchers: [{ itemId: "item-1", memberId: "mem-3" }],
+  members: [
+    {
+      id: "mem-1",
+      name: "Asha",
+      email: "asha@example.com",
+      hasAlertsEnabled: true,
+    },
+    { id: "mem-2", name: "NoEmail", email: null, hasAlertsEnabled: true },
+    {
+      id: "mem-3",
+      name: "Dhruv",
+      email: "dhruv@example.com",
+      hasAlertsEnabled: true,
+    },
+  ],
+  sentLog: [
+    {
+      itemId: "item-1",
+      memberId: "mem-3",
+      expiryDate: "2026-06-08",
+      daysBefore: 7,
+    },
+  ],
+};
+
+describe("runReminders", () => {
+  it("computes due reminders, skips sent/missing-email recipients, and logs sent vs failed", async () => {
+    const recorded: Array<{
+      memberId: string;
+      status: string;
+      providerMsgId: string | null;
+    }> = [];
+    const sendEmailFn = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      providerMsgId: "dry-run",
+      dryRun: true,
+    });
+
+    const summary = await runReminders({
+      today: "2026-06-01",
+      dryRun: true,
+      loadData: async () => sampleData,
+      sendEmailFn,
+      recordAttempt: async (entry) => {
+        recorded.push({
+          memberId: entry.memberId,
+          status: entry.status,
+          providerMsgId: entry.providerMsgId,
+        });
+      },
+    });
+
+    // item-1: mem-1 due (sent), mem-3 already in sentLog (skipped)
+    // item-2: mem-2 due (skipped because email is null)
+    expect(summary).toEqual({
+      considered: 2,
+      due: 2,
+      sent: 1,
+      failed: 0,
+      skipped: 2,
+    });
+    expect(recorded).toEqual([
+      { memberId: "mem-1", status: "sent", providerMsgId: "dry-run" },
+    ]);
+  });
+
+  it("logs failed status without incrementing sent when email delivery fails", async () => {
+    const recorded: Array<{
+      memberId: string;
+      status: string;
+      providerMsgId: string | null;
+    }> = [];
+    const sendEmailFn = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, error: "SMTP error" });
+
+    const summary = await runReminders({
+      today: "2026-06-01",
+      dryRun: false,
+      loadData: async () => ({
+        ...sampleData,
+        items: [sampleData.items[0]],
+        watchers: [],
+        sentLog: [],
+      }),
+      sendEmailFn,
+      recordAttempt: async (entry) => {
+        recorded.push({
+          memberId: entry.memberId,
+          status: entry.status,
+          providerMsgId: entry.providerMsgId,
+        });
+      },
+    });
+
+    expect(summary).toEqual({
+      considered: 1,
+      due: 1,
+      sent: 0,
+      failed: 1,
+      skipped: 0,
+    });
+    expect(recorded).toEqual([
+      { memberId: "mem-1", status: "failed", providerMsgId: null },
+    ]);
+  });
+});
