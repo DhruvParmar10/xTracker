@@ -35,3 +35,8 @@
 2. **Dry-run logging in `notification_logs`**: When `DRY_RUN_NOTIFICATIONS=true`, `sendEmail()` logs the message to server console without calling Resend, and `runReminders()` records `status = 'sent'` with `provider_msg_id = 'dry-run'` in `notification_logs` so repeated local cron calls demonstrate duplicate suppression end-to-end.
 3. **Optional Resend keys during dry-run**: `RESEND_API_KEY` and `EMAIL_FROM` are strictly required only when `DRY_RUN_NOTIFICATIONS=false`.
 4. **Test reminder privacy**: The admin `"Send test reminder"` button sends exclusively to the currently signed-in admin's email and does not write a synthetic item row to `notification_logs`.
+
+## Phase 5: PWA
+
+1. **Minimal native Service Worker (`public/sw.js`) for Next.js 16 Turbopack compatibility**: Because Next.js 16 uses Turbopack in both `dev` and `build`, `public/sw.js` provides Cache-First static shell caching (`/_next/static/`, `/icons/`, `/images/`, `/manifest.webmanifest`) and Network-First caching of the last-viewed authenticated workspace pages (`/dashboard`, `/items`, `/members`, `/categories`) without adding webpack-only build plugins. Unauthenticated redirects are not cached (`!response.redirected`), and hitting `/login` clears the cached pages bucket for privacy on shared devices.
+2. **Internal-only root redirect**: Because the app is internal-only, `/` redirects directly to `/dashboard` (or `/login` in `src/lib/supabase/proxy.ts` when unauthenticated), while `src/app/manifest.ts` sets `start_url: "/dashboard"` with `display: "standalone"`.

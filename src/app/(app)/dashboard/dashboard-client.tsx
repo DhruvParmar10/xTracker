@@ -285,7 +285,7 @@ export function DashboardClient({
                 </div>
 
                 <div className="space-y-3">
-                  <div className="grid grid-cols-[120px_minmax(0,1fr)_32px] items-center gap-3 text-xs">
+                  <div className="grid grid-cols-[minmax(96px,120px)_minmax(0,1fr)_28px] items-center gap-2.5 text-xs sm:gap-3">
                     <span className="font-medium text-slate-600">
                       Urgent (&lt;30d)
                     </span>
@@ -302,7 +302,7 @@ export function DashboardClient({
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-[120px_minmax(0,1fr)_32px] items-center gap-3 text-xs">
+                  <div className="grid grid-cols-[minmax(96px,120px)_minmax(0,1fr)_28px] items-center gap-2.5 text-xs sm:gap-3">
                     <span className="font-medium text-slate-600">
                       Upcoming (30–89d)
                     </span>
@@ -319,7 +319,7 @@ export function DashboardClient({
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-[120px_minmax(0,1fr)_32px] items-center gap-3 text-xs">
+                  <div className="grid grid-cols-[minmax(96px,120px)_minmax(0,1fr)_28px] items-center gap-2.5 text-xs sm:gap-3">
                     <span className="font-medium text-slate-600">
                       Healthy (90+d)
                     </span>
@@ -351,14 +351,20 @@ export function DashboardClient({
               </div>
 
               {/* Segmented 1-box-per-document Category Block Forecast */}
-              <div className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4">
-                <div className="grid grid-cols-6 items-end gap-2 sm:gap-3">
-                  {forecastBuckets.map((bucket) => {
+              <div className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 sm:p-4">
+                <div className="grid grid-cols-6 items-end gap-1.5 sm:gap-3">
+                  {forecastBuckets.map((bucket, idx) => {
                     const isActive = bucket.monthKey === activeMonthKey;
                     const overflowCount =
                       bucket.count > totalBlockRows
                         ? bucket.count - (totalBlockRows - 1)
                         : 0;
+                    const tooltipPositionClass =
+                      idx === 0
+                        ? "left-0"
+                        : idx === forecastBuckets.length - 1
+                          ? "right-0"
+                          : "left-1/2 -translate-x-1/2";
 
                     return (
                       <button
@@ -371,7 +377,12 @@ export function DashboardClient({
                         className="group relative flex flex-col items-center gap-1.5 pt-7 text-left focus:outline-none"
                       >
                         {isActive ? (
-                          <span className="absolute -top-0.5 left-1/2 z-10 -translate-x-1/2 rounded-md bg-slate-900 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-white shadow-sm">
+                          <span
+                            className={cn(
+                              "absolute -top-0.5 z-10 rounded-md bg-slate-900 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-white shadow-sm",
+                              tooltipPositionClass
+                            )}
+                          >
                             {bucket.count} due
                             {bucket.urgentCount > 0
                               ? ` · ${bucket.urgentCount} urgent`
