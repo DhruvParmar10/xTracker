@@ -1,13 +1,19 @@
-import { Badge } from "@/components/ui/badge";
 import { getExpiryStatus, type ExpiryBand } from "@/lib/items/expiry";
 import { cn } from "cn";
 
-const BAND_CLASSES: Record<ExpiryBand, string> = {
-  red: "border-red-200 bg-red-100 text-red-900 dark:border-red-900/60 dark:bg-red-950/60 dark:text-red-200",
-  amber:
-    "border-amber-200 bg-amber-100 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-200",
-  green:
-    "border-emerald-200 bg-emerald-100 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-200",
+const BAND_CLASSES: Record<ExpiryBand, { pill: string; dot: string }> = {
+  red: {
+    pill: "border-red-200/90 bg-red-50/90 text-red-800",
+    dot: "bg-red-500",
+  },
+  amber: {
+    pill: "border-amber-200/90 bg-amber-50/90 text-amber-800",
+    dot: "bg-amber-500",
+  },
+  green: {
+    pill: "border-emerald-200/90 bg-emerald-50/90 text-emerald-800",
+    dot: "bg-emerald-500",
+  },
 };
 
 export function ExpiryBadge({
@@ -18,13 +24,20 @@ export function ExpiryBadge({
   today: string;
 }) {
   const status = getExpiryStatus(expiryDate, today);
+  const style = BAND_CLASSES[status.band];
 
   return (
-    <Badge
-      variant="outline"
-      className={cn("font-medium", BAND_CLASSES[status.band])}
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
+        style.pill
+      )}
     >
-      {status.label}
-    </Badge>
+      <span
+        className={cn("size-1.5 rounded-full", style.dot)}
+        aria-hidden="true"
+      />
+      <span>{status.label}</span>
+    </span>
   );
 }
