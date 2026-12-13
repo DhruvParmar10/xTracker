@@ -1,5 +1,8 @@
 Read PLAN.md for detailed instructions. Follow PLAN.md. Work one phase at a time. Stop at the end of each phase and report.
 
+For git commits follow this convention:
+docs/git-naming.md
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
