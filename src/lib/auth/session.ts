@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { getDb, members, type Member } from "@/db";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { checkMemberAccess } from "./guards";
@@ -21,17 +22,16 @@ export class ForbiddenError extends Error {
 
 /**
  * Look up the currently signed-in household member via Supabase Auth + `members.auth_user_id`.
+ * Memoized per request with `React.cache` so `(app)/layout.tsx` and child pages share one lookup.
  * Returns `null` if unauthenticated or not linked to an invited member row.
  */
-export async function getCurrentMember(): Promise<Member | null> {
+export const getCurrentMember = cache(async (): Promise<Member | null> => {
   await io();
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  const { data, error } = await supabase.auth.getClaims();
+  const authUserId = data?.claims?.sub;
 
-  if (error || !user) {
+  if (error || typeof authUserId !== "string" || authUserId.length === 0) {
     return null;
   }
 
@@ -39,11 +39,11 @@ export async function getCurrentMember(): Promise<Member | null> {
   const [member] = await db
     .select()
     .from(members)
-    .where(eq(members.authUserId, user.id))
+    .where(eq(members.authUserId, authUserId))
     .limit(1);
 
   return member ?? null;
-}
+});
 
 /**
  * Require a signed-in household member. Redirects to `/login` when signed out
