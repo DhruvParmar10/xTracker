@@ -12,10 +12,10 @@ const watcherId = "22222222-2222-4222-8222-222222222222";
 const categoryId = "33333333-3333-4333-8333-333333333333";
 
 describe("memberFormSchema", () => {
-  it("normalizes email and accepts E.164 WhatsApp numbers", () => {
+  it("normalizes Gmail and accepts E.164 WhatsApp numbers", () => {
     const parsed = memberFormSchema.parse({
       name: "  Asha  ",
-      email: "  Asha@Example.COM ",
+      email: "  Asha@Gmail.COM ",
       whatsappNumber: "+919876543210",
       role: "member",
       hasAlertsEnabled: true,
@@ -23,7 +23,7 @@ describe("memberFormSchema", () => {
     });
     expect(parsed).toEqual({
       name: "Asha",
-      email: "asha@example.com",
+      email: "asha@gmail.com",
       whatsappNumber: "+919876543210",
       role: "member",
       hasAlertsEnabled: true,
@@ -31,10 +31,22 @@ describe("memberFormSchema", () => {
     });
   });
 
+  it("rejects non-Gmail addresses", () => {
+    const result = memberFormSchema.safeParse({
+      name: "Asha",
+      email: "asha@yahoo.com",
+      whatsappNumber: "+919876543210",
+      role: "member",
+      hasAlertsEnabled: true,
+      sendInvite: true,
+    });
+    expect(result.success).toBe(false);
+  });
+
   it("rejects non-E.164 WhatsApp numbers", () => {
     const result = memberFormSchema.safeParse({
       name: "Asha",
-      email: "asha@example.com",
+      email: "asha@gmail.com",
       whatsappNumber: "9876543210",
       role: "member",
       hasAlertsEnabled: true,

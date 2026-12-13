@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 import {
   checkMemberAccess,
+  isGmailAddress,
   isProtectedAppPath,
   normalizeEmail,
   resolveMemberSignIn,
@@ -37,8 +38,11 @@ describe("auth path helpers", () => {
     expect(isProtectedAppPath("/items-public")).toBe(false);
   });
 
-  it("normalizes email and sanitizes next redirect paths", () => {
-    expect(normalizeEmail("  User@Example.COM ")).toBe("user@example.com");
+  it("normalizes email, checks Gmail addresses, and sanitizes next redirect paths", () => {
+    expect(normalizeEmail("  User@Gmail.COM ")).toBe("user@gmail.com");
+    expect(isGmailAddress("User@Gmail.COM")).toBe(true);
+    expect(isGmailAddress("user@googlemail.com")).toBe(true);
+    expect(isGmailAddress("user@yahoo.com")).toBe(false);
     expect(sanitizeNextPath("/items")).toBe("/items");
     expect(sanitizeNextPath("//evil.com")).toBe("/dashboard");
     expect(sanitizeNextPath("https://evil.com")).toBe("/dashboard");
@@ -53,11 +57,21 @@ describe("resolveMemberSignIn", () => {
     ).toEqual({ ok: false, errorCode: "missing_email" });
   });
 
-  it("rejects uninvited email", () => {
+  it("rejects non-Gmail addresses", () => {
     expect(
       resolveMemberSignIn({
         authUserId: "auth-1",
-        email: "stranger@example.com",
+        email: "stranger@yahoo.com",
+        member: { id: "mem-1", authUserId: null },
+      })
+    ).toEqual({ ok: false, errorCode: "gmail_required" });
+  });
+
+  it("rejects uninvited Gmail", () => {
+    expect(
+      resolveMemberSignIn({
+        authUserId: "auth-1",
+        email: "stranger@gmail.com",
         member: null,
       })
     ).toEqual({ ok: false, errorCode: "not_invited" });
@@ -67,7 +81,7 @@ describe("resolveMemberSignIn", () => {
     expect(
       resolveMemberSignIn({
         authUserId: "auth-1",
-        email: "invited@example.com",
+        email: "invited@gmail.com",
         member: { id: "mem-1", authUserId: null },
       })
     ).toEqual({ ok: true, memberId: "mem-1", shouldLinkAuthUserId: true });
@@ -77,7 +91,7 @@ describe("resolveMemberSignIn", () => {
     expect(
       resolveMemberSignIn({
         authUserId: "auth-1",
-        email: "invited@example.com",
+        email: "invited@gmail.com",
         member: { id: "mem-1", authUserId: "auth-1" },
       })
     ).toEqual({ ok: true, memberId: "mem-1", shouldLinkAuthUserId: false });
@@ -87,7 +101,7 @@ describe("resolveMemberSignIn", () => {
     expect(
       resolveMemberSignIn({
         authUserId: "auth-2",
-        email: "invited@example.com",
+        email: "invited@gmail.com",
         member: { id: "mem-1", authUserId: "auth-1" },
       })
     ).toEqual({ ok: false, errorCode: "auth_mismatch" });

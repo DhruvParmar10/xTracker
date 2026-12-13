@@ -1,3 +1,5 @@
+import { isGmailAddress } from "./paths";
+
 export type MemberSignInCandidate = {
   id: string;
   authUserId: string | null;
@@ -11,12 +13,14 @@ export type MemberSignInResolution =
     }
   | {
       ok: false;
-      errorCode: "missing_email" | "not_invited" | "auth_mismatch";
+      errorCode:
+        "missing_email" | "gmail_required" | "not_invited" | "auth_mismatch";
     };
 
 /**
  * Decide whether a Supabase-authenticated user is permitted to sign in based
- * on the household `members` invite table, and whether `auth_user_id` must be linked.
+ * on the Gmail restriction and household `members` invite table, and whether
+ * `auth_user_id` must be linked.
  */
 export function resolveMemberSignIn(input: {
   authUserId: string;
@@ -25,6 +29,10 @@ export function resolveMemberSignIn(input: {
 }): MemberSignInResolution {
   if (!input.email || input.email.trim() === "") {
     return { ok: false, errorCode: "missing_email" };
+  }
+
+  if (!isGmailAddress(input.email)) {
+    return { ok: false, errorCode: "gmail_required" };
   }
 
   if (!input.member) {

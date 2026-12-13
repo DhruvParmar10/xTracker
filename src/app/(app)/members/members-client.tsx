@@ -144,7 +144,7 @@ export function MembersClient({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           Manage household members, E.164 WhatsApp numbers, alert opt-ins, and
-          sign-in invites.
+          invited Gmail accounts.
         </p>
         <Button onClick={openCreateDialog}>
           <PlusIcon />
@@ -162,8 +162,8 @@ export function MembersClient({
         <CardHeader>
           <CardTitle>Household members ({members.length})</CardTitle>
           <CardDescription>
-            Only invited emails can sign in. Admins manage members and
-            categories.
+            Only invited @gmail.com accounts can sign in with Google. Admins
+            manage members and categories.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -241,7 +241,7 @@ export function MembersClient({
                             onClick={() => handleInvite(member.id)}
                           >
                             <MailIcon />
-                            Send invite
+                            Allow OAuth
                           </Button>
                         ) : null}
                         <Button
@@ -273,7 +273,7 @@ export function MembersClient({
             <DialogDescription>
               {editingMember
                 ? "Update contact info, role, or notification preferences."
-                : "Add a family member and optionally email a Supabase sign-in invite."}
+                : "Add a family member with an invited @gmail.com address for Google sign-in."}
             </DialogDescription>
           </DialogHeader>
 
@@ -299,11 +299,11 @@ export function MembersClient({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="member-email">Email</Label>
+              <Label htmlFor="member-email">Gmail address</Label>
               <Input
                 id="member-email"
                 type="email"
-                placeholder="asha@example.com"
+                placeholder="asha@gmail.com"
                 {...form.register("email")}
               />
               {form.formState.errors.email ? (
@@ -391,7 +391,7 @@ export function MembersClient({
                     />
                   )}
                 />
-                <span>Send Supabase invitation email now</span>
+                <span>Pre-register Gmail for Google OAuth sign-in</span>
               </label>
             ) : null}
 

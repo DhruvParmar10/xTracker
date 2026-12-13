@@ -17,10 +17,15 @@ function redirectToLogin(origin: string, errorCode: string) {
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
+  const oauthError = searchParams.get("error");
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
   const nextPath = sanitizeNextPath(searchParams.get("next"));
+
+  if (oauthError) {
+    return redirectToLogin(origin, "auth_failed");
+  }
 
   const supabase = await createSupabaseServerClient();
 

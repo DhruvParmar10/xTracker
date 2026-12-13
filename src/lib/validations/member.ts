@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizeEmail } from "@/lib/auth/paths";
+import { isGmailAddress, normalizeEmail } from "@/lib/auth/paths";
 
 export const E164_PHONE_REGEX = /^\+[1-9][0-9]{7,14}$/;
 
@@ -15,10 +15,15 @@ export const memberFormSchema = z
       .trim()
       .min(1, "Name is required")
       .max(100, "Name is too long"),
-    email: optionalTrimmedString.refine(
-      (value) => value === null || z.email().safeParse(value).success,
-      "Enter a valid email address"
-    ),
+    email: optionalTrimmedString
+      .refine(
+        (value) => value === null || z.email().safeParse(value).success,
+        "Enter a valid email address"
+      )
+      .refine(
+        (value) => value === null || isGmailAddress(value),
+        "Only @gmail.com addresses can be invited"
+      ),
     whatsappNumber: optionalTrimmedString.refine(
       (value) => value === null || E164_PHONE_REGEX.test(value),
       "Use E.164 format, e.g. +919876543210"
@@ -32,7 +37,7 @@ export const memberFormSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["email"],
-        message: "Email is required to send an invitation",
+        message: "Gmail address is required to allow Google sign-in",
       });
     }
   })

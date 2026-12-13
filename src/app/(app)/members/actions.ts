@@ -2,7 +2,6 @@
 
 import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import { z } from "zod";
 import { getDb, members } from "@/db";
 import { requireAdminOrThrow } from "@/lib/auth";
@@ -15,33 +14,21 @@ import {
 export type ActionResult =
   { ok: true; message: string } | { ok: false; error: string };
 
-async function getCallbackUrl(): Promise<string | undefined> {
-  const h = await headers();
-  const origin = h.get("origin");
-  if (origin) {
-    return `${origin}/auth/callback`;
-  }
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? "http";
-  return host ? `${proto}://${host}/auth/callback` : undefined;
-}
-
-async function inviteEmailViaSupabase(email: string): Promise<string | null> {
+async function preRegisterGmailForOAuth(email: string): Promise<string | null> {
   try {
     const supabaseAdmin = createSupabaseAdminClient();
-    const redirectTo = await getCallbackUrl();
-    const { error } = await supabaseAdmin.auth.admin.inviteUserByEmail(
+    const { error } = await supabaseAdmin.auth.admin.createUser({
       email,
-      redirectTo ? { redirectTo } : undefined
-    );
-    if (error) {
+      email_confirm: true,
+    });
+    if (error && !error.message.toLowerCase().includes("already")) {
       return error.message;
     }
     return null;
   } catch (error) {
     return error instanceof Error
       ? error.message
-      : "Failed to send Supabase invitation";
+      : "Failed to pre-register Gmail account";
   }
 }
 
@@ -69,7 +56,7 @@ export async function createMemberAction(
       .limit(1);
 
     if (existing) {
-      return { ok: false, error: "A member with this email already exists." };
+      return { ok: false, error: "A member with this Gmail already exists." };
     }
   }
 
@@ -86,16 +73,16 @@ export async function createMemberAction(
   revalidatePath("/dashboard");
 
   if (data.sendInvite && data.email) {
-    const inviteError = await inviteEmailViaSupabase(data.email);
-    if (inviteError) {
+    const oauthError = await preRegisterGmailForOAuth(data.email);
+    if (oauthError) {
       return {
         ok: true,
-        message: `Member saved, but invite email failed (${inviteError}).`,
+        message: `Member saved, but OAuth pre-registration failed (${oauthError}).`,
       };
     }
     return {
       ok: true,
-      message: `Member added and invitation sent to ${data.email}.`,
+      message: `Member added. ${data.email} can now sign in with Google.`,
     };
   }
 
@@ -135,7 +122,7 @@ export async function updateMemberAction(
       .limit(1);
 
     if (existing && existing.id !== memberId) {
-      return { ok: false, error: "Another member already uses this email." };
+      return { ok: false, error: "Another member already uses this Gmail." };
     }
   }
 
@@ -160,16 +147,16 @@ export async function updateMemberAction(
   revalidatePath("/dashboard");
 
   if (data.sendInvite && data.email) {
-    const inviteError = await inviteEmailViaSupabase(data.email);
-    if (inviteError) {
+    const oauthError = await preRegisterGmailForOAuth(data.email);
+    if (oauthError) {
       return {
         ok: true,
-        message: `Member updated, but invite email failed (${inviteError}).`,
+        message: `Member updated, but OAuth pre-registration failed (${oauthError}).`,
       };
     }
     return {
       ok: true,
-      message: `Member updated and invitation sent to ${data.email}.`,
+      message: `Member updated. ${data.email} can now sign in with Google.`,
     };
   }
 
@@ -200,22 +187,22 @@ export async function sendMemberInviteAction(
     return { ok: false, error: "Member not found." };
   }
   if (!member.email) {
-    return {
-      ok: false,
-      error: "Add an email address before sending an invite.",
-    };
+    return { ok: false, error: "Add a @gmail.com address first." };
   }
   if (member.authUserId) {
     return {
       ok: false,
-      error: "This member has already activated their account.",
+      error: "This member has already signed in with Google.",
     };
   }
 
-  const inviteError = await inviteEmailViaSupabase(member.email);
-  if (inviteError) {
-    return { ok: false, error: `Could not send invitation: ${inviteError}` };
+  const oauthError = await preRegisterGmailForOAuth(member.email);
+  if (oauthError) {
+    return { ok: false, error: `Could not pre-register Gmail: ${oauthError}` };
   }
 
-  return { ok: true, message: `Invitation sent to ${member.email}.` };
+  return {
+    ok: true,
+    message: `${member.email} is ready to sign in with Google.`,
+  };
 }

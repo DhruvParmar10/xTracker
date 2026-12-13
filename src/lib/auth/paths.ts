@@ -17,6 +17,14 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+/** Return true if the email address belongs to Gmail (`@gmail.com` or `@googlemail.com`). */
+export function isGmailAddress(email: string): boolean {
+  const normalized = normalizeEmail(email);
+  return (
+    normalized.endsWith("@gmail.com") || normalized.endsWith("@googlemail.com")
+  );
+}
+
 /** Allow only same-origin relative redirect paths; fall back to `/dashboard`. */
 export function sanitizeNextPath(next: string | null | undefined): string {
   if (!next || !next.startsWith("/") || next.startsWith("//")) {

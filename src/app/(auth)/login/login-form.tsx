@@ -2,6 +2,8 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { sanitizeNextPath } from "@/lib/auth/paths";
 
@@ -9,10 +11,10 @@ const emptySubscribe = () => () => {};
 
 const ERROR_MESSAGES: Record<string, string> = {
   not_invited: "This email hasn’t been invited.",
-  auth_mismatch: "This email is already linked to a different account.",
-  missing_email: "Your sign-in account did not provide an email address.",
-  auth_failed:
-    "Could not verify the sign-in link. Please request a new magic link.",
+  gmail_required: "Only invited @gmail.com accounts can sign in.",
+  auth_mismatch: "This Gmail is already linked to a different Google account.",
+  missing_email: "Your Google account did not provide an email address.",
+  auth_failed: "Google sign-in could not be completed. Please try again.",
 };
 
 export function LoginForm() {
@@ -25,10 +27,7 @@ export function LoginForm() {
   const errorParam = searchParams.get("error");
   const nextPath = sanitizeNextPath(searchParams.get("next"));
 
-  const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<
-    "idle" | "submitting" | "sent" | "error"
-  >("idle");
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const queryError = errorParam
@@ -36,16 +35,8 @@ export function LoginForm() {
     : null;
   const visibleError = formError ?? queryError;
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const trimmed = email.trim().toLowerCase();
-    if (!trimmed) {
-      setFormError("Please enter your email address.");
-      setStatus("error");
-      return;
-    }
-
-    setStatus("submitting");
+  async function handleGoogleSignIn() {
+    setIsRedirecting(true);
     setFormError(null);
 
     try {
@@ -55,82 +46,57 @@ export function LoginForm() {
         callbackUrl.searchParams.set("next", nextPath);
       }
 
-      const { error } = await supabase.auth.signInWithOtp({
-        email: trimmed,
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
         options: {
-          emailRedirectTo: callbackUrl.toString(),
+          redirectTo: callbackUrl.toString(),
+          queryParams: {
+            prompt: "select_account",
+          },
         },
       });
 
       if (error) {
         setFormError(error.message);
-        setStatus("error");
-        return;
+        setIsRedirecting(false);
       }
-
-      setStatus("sent");
     } catch {
       setFormError(
         "Sign-in is not configured yet. Check your Supabase environment variables."
       );
-      setStatus("error");
+      setIsRedirecting(false);
     }
   }
 
   if (!isMounted) {
     return (
-      <div className="h-32 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800" />
+      <div className="h-12 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800" />
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <div className="space-y-4">
       {visibleError ? (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
-        >
-          {visibleError}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{visibleError}</AlertDescription>
+        </Alert>
       ) : null}
 
-      {status === "sent" ? (
-        <div
-          role="status"
-          className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200"
-        >
-          Magic link sent to <span className="font-medium">{email.trim()}</span>
-          . Check your inbox to sign in.
-        </div>
-      ) : null}
-
-      <div className="space-y-1.5">
-        <label
-          htmlFor="email"
-          className="block text-sm font-medium text-zinc-800 dark:text-zinc-200"
-        >
-          Email address
-        </label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@example.com"
-          className="w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 outline-none focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-zinc-300"
-        />
-      </div>
-
-      <button
-        type="submit"
-        disabled={status === "submitting"}
-        className="w-full rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+      <Button
+        type="button"
+        size="lg"
+        className="w-full"
+        disabled={isRedirecting}
+        onClick={handleGoogleSignIn}
       >
-        {status === "submitting" ? "Sending magic link…" : "Send magic link"}
-      </button>
-    </form>
+        <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27c3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10c5.35 0 9.25-3.67 9.25-9.09c0-1.15-.15-1.81-.15-1.81"
+          />
+        </svg>
+        {isRedirecting ? "Redirecting to Google…" : "Continue with Google"}
+      </Button>
+    </div>
   );
 }

@@ -10,6 +10,7 @@ export {
 export { checkMemberAccess, type AccessCheckResult } from "./guards";
 export {
   APP_ROUTE_PREFIXES,
+  isGmailAddress,
   isProtectedAppPath,
   normalizeEmail,
   sanitizeNextPath,
