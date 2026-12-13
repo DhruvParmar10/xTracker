@@ -42,6 +42,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Member } from "@/db/schema";
+import { getMemberAvatarTint } from "@/lib/items/category-visuals";
+import { cn } from "cn";
 import {
   memberFormSchema,
   type MemberFormValues,
@@ -140,13 +142,16 @@ export function MembersClient({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-slate-600">
           Manage household members, E.164 WhatsApp numbers, alert opt-ins, and
           invited Gmail accounts.
         </p>
-        <Button onClick={openCreateDialog}>
+        <Button
+          onClick={openCreateDialog}
+          className="rounded-full px-4 shadow-sm"
+        >
           <PlusIcon />
           Add member
         </Button>
@@ -158,107 +163,156 @@ export function MembersClient({
         </Alert>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Household members ({members.length})</CardTitle>
+      <Card className="overflow-hidden rounded-2xl border-slate-200/80 bg-white shadow-xs">
+        <CardHeader className="pb-3">
+          <CardTitle className="font-heading text-lg font-semibold text-slate-950">
+            Household members ({members.length})
+          </CardTitle>
           <CardDescription>
             Only invited @gmail.com accounts can sign in with Google. Admins
             manage members and categories.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {members.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
+            <p className="border-t border-slate-100 px-6 py-10 text-center text-sm text-slate-500">
               No members yet. Add your first household member.
             </p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>WhatsApp</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Alerts</TableHead>
-                  <TableHead>Sign-in</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {members.map((member) => (
-                  <TableRow key={member.id}>
-                    <TableCell className="font-medium">
-                      {member.name}
-                      {member.id === currentMemberId ? (
-                        <span className="ml-1.5 text-xs text-muted-foreground">
-                          (you)
-                        </span>
-                      ) : null}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {member.email ?? "—"}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {member.whatsappNumber ?? "—"}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          member.role === "admin" ? "default" : "secondary"
-                        }
-                      >
-                        {member.role}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          member.hasAlertsEnabled ? "outline" : "secondary"
-                        }
-                      >
-                        {member.hasAlertsEnabled ? "Enabled" : "Muted"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {member.authUserId ? (
-                        <Badge variant="outline">Active</Badge>
-                      ) : member.email ? (
-                        <Badge variant="secondary">Invited</Badge>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">
-                          No login
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1.5">
-                        {member.email && !member.authUserId ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={isPending}
-                            onClick={() => handleInvite(member.id)}
-                          >
-                            <MailIcon />
-                            Allow OAuth
-                          </Button>
-                        ) : null}
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => openEditDialog(member)}
-                        >
-                          <PencilIcon />
-                          Edit
-                        </Button>
-                      </div>
-                    </TableCell>
+            <div className="overflow-x-auto border-t border-slate-100">
+              <Table>
+                <TableHeader className="bg-slate-50/70">
+                  <TableRow>
+                    <TableHead className="pl-6">Name</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>WhatsApp</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>Alerts</TableHead>
+                    <TableHead>Sign-in</TableHead>
+                    <TableHead className="pr-6 text-right">Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {members.map((member) => {
+                    const initials = member.name
+                      .split(/\s+/)
+                      .map((part) => part[0] ?? "")
+                      .join("")
+                      .slice(0, 2)
+                      .toUpperCase();
+
+                    return (
+                      <TableRow
+                        key={member.id}
+                        className="hover:bg-slate-50/70"
+                      >
+                        <TableCell className="pl-6 font-medium text-slate-950">
+                          <div className="flex items-center gap-2.5">
+                            <span
+                              className={cn(
+                                "flex size-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold",
+                                getMemberAvatarTint(member.name)
+                              )}
+                            >
+                              {initials || "M"}
+                            </span>
+                            <span>{member.name}</span>
+                            {member.id === currentMemberId ? (
+                              <span className="rounded-md bg-[#d6f55d] px-1.5 py-0.5 text-[11px] font-semibold text-slate-950">
+                                you
+                              </span>
+                            ) : null}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-slate-600">
+                          {member.email ?? "—"}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs text-slate-500 tabular-nums">
+                          {member.whatsappNumber ?? "—"}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant="outline"
+                            className={cn(
+                              "rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize",
+                              member.role === "admin"
+                                ? "border-[#bfdbfe] bg-[#eff6ff] text-[#1d4ed8]"
+                                : "border-slate-200 bg-slate-50 text-slate-700"
+                            )}
+                          >
+                            {member.role}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                              member.hasAlertsEnabled
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                : "border-slate-200 bg-slate-50 text-slate-600"
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                "size-1.5 rounded-full",
+                                member.hasAlertsEnabled
+                                  ? "bg-emerald-500"
+                                  : "bg-slate-400"
+                              )}
+                            />
+                            {member.hasAlertsEnabled ? "Enabled" : "Muted"}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          {member.authUserId ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+                              <span className="size-1.5 rounded-full bg-emerald-500" />
+                              Active
+                            </span>
+                          ) : member.email ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#bfdbfe] bg-[#eff6ff] px-2.5 py-0.5 text-xs font-medium text-[#1d4ed8]">
+                              <span className="size-1.5 rounded-full bg-primary" />
+                              Invited
+                            </span>
+                          ) : (
+                            <span className="text-xs text-slate-400">
+                              No login
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell className="pr-6 text-right">
+                          <div className="flex justify-end gap-1.5">
+                            {member.email && !member.authUserId ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={isPending}
+                                onClick={() => handleInvite(member.id)}
+                                className="rounded-full border-slate-200/90 bg-white hover:bg-slate-50"
+                              >
+                                <MailIcon />
+                                Allow OAuth
+                              </Button>
+                            ) : null}
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => openEditDialog(member)}
+                              className="rounded-full text-slate-600 hover:text-slate-950"
+                            >
+                              <PencilIcon />
+                              Edit
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>

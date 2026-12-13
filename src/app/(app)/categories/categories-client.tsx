@@ -32,11 +32,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { getCategoryVisual } from "@/lib/items/category-visuals";
 import {
   categorySchema,
   normalizeOffsets,
   type CategoryFormValues,
 } from "@/lib/validations/category";
+import { cn } from "cn";
 import {
   createCategoryAction,
   deleteCategoryAction,
@@ -157,13 +159,16 @@ export function CategoriesClient({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-slate-600">
           Configure document categories and default reminder offsets (days
           before expiry).
         </p>
-        <Button onClick={openCreateDialog}>
+        <Button
+          onClick={openCreateDialog}
+          className="rounded-full px-4 shadow-sm"
+        >
           <PlusIcon />
           Add category
         </Button>
@@ -175,77 +180,107 @@ export function CategoriesClient({
         </Alert>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Categories ({categories.length})</CardTitle>
+      <Card className="overflow-hidden rounded-2xl border-slate-200/80 bg-white shadow-xs">
+        <CardHeader className="pb-3">
+          <CardTitle className="font-heading text-lg font-semibold text-slate-950">
+            Categories ({categories.length})
+          </CardTitle>
           <CardDescription>
             Expiry day (0d) is always included automatically alongside these
             offsets.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {categories.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
+            <p className="border-t border-slate-100 px-6 py-10 text-center text-sm text-slate-500">
               No categories yet. Add one or run{" "}
               <code className="font-mono">pnpm db:seed</code>.
             </p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Default reminder offsets</TableHead>
-                  <TableHead>Items</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {categories.map((category) => (
-                  <TableRow key={category.id}>
-                    <TableCell className="font-medium">
-                      {category.name}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {[...category.defaultOffsets]
-                          .sort((a, b) => b - a)
-                          .map((day) => (
-                            <Badge key={day} variant="secondary">
-                              {day}d
-                            </Badge>
-                          ))}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {category.itemCount}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1.5">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => openEditDialog(category)}
-                        >
-                          <PencilIcon />
-                          Edit
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          disabled={isPending}
-                          onClick={() => handleDelete(category)}
-                        >
-                          <Trash2Icon className="text-destructive" />
-                          Delete
-                        </Button>
-                      </div>
-                    </TableCell>
+            <div className="overflow-x-auto border-t border-slate-100">
+              <Table>
+                <TableHeader className="bg-slate-50/70">
+                  <TableRow>
+                    <TableHead className="pl-6">Name</TableHead>
+                    <TableHead>Default reminder offsets</TableHead>
+                    <TableHead>Items</TableHead>
+                    <TableHead className="pr-6 text-right">Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {categories.map((category) => {
+                    const visual = getCategoryVisual(category.name);
+                    const Icon = visual.icon;
+
+                    return (
+                      <TableRow
+                        key={category.id}
+                        className="hover:bg-slate-50/70"
+                      >
+                        <TableCell className="pl-6 font-medium text-slate-950">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={cn(
+                                "flex size-9 shrink-0 items-center justify-center rounded-xl",
+                                visual.tileClass
+                              )}
+                            >
+                              <Icon className="size-4" />
+                            </div>
+                            <span>{category.name}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap gap-1.5">
+                            {[...category.defaultOffsets]
+                              .sort((a, b) => b - a)
+                              .map((day) => (
+                                <Badge
+                                  key={day}
+                                  variant="outline"
+                                  className="rounded-full border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-xs text-slate-700"
+                                >
+                                  {day}d
+                                </Badge>
+                              ))}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <span className="inline-flex min-w-7 items-center justify-center rounded-full bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 tabular-nums">
+                            {category.itemCount}
+                          </span>
+                        </TableCell>
+                        <TableCell className="pr-6 text-right">
+                          <div className="flex justify-end gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => openEditDialog(category)}
+                              className="rounded-full text-slate-600 hover:text-slate-950"
+                            >
+                              <PencilIcon />
+                              Edit
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              disabled={isPending}
+                              onClick={() => handleDelete(category)}
+                              className="rounded-full text-slate-600 hover:text-red-700"
+                            >
+                              <Trash2Icon className="text-destructive" />
+                              Delete
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>

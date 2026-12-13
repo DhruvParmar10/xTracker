@@ -7,6 +7,8 @@ import {
   PencilIcon,
   PlusIcon,
   RefreshCwIcon,
+  SearchIcon,
+  XIcon,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -36,11 +38,13 @@ import {
 import { ExpiryBadge } from "@/components/items/expiry-badge";
 import { ItemFormDialog } from "@/components/items/item-form-dialog";
 import { RenewItemDialog } from "@/components/items/renew-item-dialog";
+import { getCategoryVisual } from "@/lib/items/category-visuals";
 import type {
   CategoryOption,
   ItemListRecord,
   MemberOption,
 } from "@/lib/items/queries";
+import { cn } from "cn";
 import { setItemStatusAction } from "./actions";
 
 type ItemsClientProps = {
@@ -63,6 +67,7 @@ export function ItemsClient({
   >("active");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [ownerFilter, setOwnerFilter] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ItemListRecord | null>(null);
@@ -94,9 +99,24 @@ export function ItemsClient({
       if (ownerFilter !== "all" && item.ownerMemberId !== ownerFilter) {
         return false;
       }
+      const query = searchQuery.trim().toLowerCase();
+      if (query) {
+        const haystack = [
+          item.title,
+          item.ownerName,
+          item.categoryName ?? "",
+          item.idLast4 ?? "",
+          ...item.watcherNames,
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(query)) {
+          return false;
+        }
+      }
       return true;
     });
-  }, [items, statusFilter, categoryFilter, ownerFilter]);
+  }, [items, statusFilter, categoryFilter, ownerFilter, searchQuery]);
 
   function openCreate() {
     setEditingItem(null);
@@ -124,12 +144,12 @@ export function ItemsClient({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-slate-600">
           Filter, edit, archive, and renew tracked household items.
         </p>
-        <Button onClick={openCreate}>
+        <Button onClick={openCreate} className="rounded-full px-4 shadow-sm">
           <PlusIcon />
           Add item
         </Button>
@@ -141,7 +161,28 @@ export function ItemsClient({
         </Alert>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs sm:grid-cols-2 lg:grid-cols-4">
+        <div className="relative">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search items or owners..."
+            aria-label="Search items"
+            className="h-9 w-full rounded-xl border border-slate-200/90 bg-slate-50/70 pr-8 pl-9 text-sm text-slate-900 transition outline-none placeholder:text-slate-400 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/15"
+          />
+          {searchQuery ? (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear item search"
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+            >
+              <XIcon className="size-3.5" />
+            </button>
+          ) : null}
+        </div>
         <Select
           value={statusFilter}
           onValueChange={(val) => {
@@ -150,7 +191,7 @@ export function ItemsClient({
             }
           }}
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="w-full rounded-xl bg-slate-50/70">
             <SelectValue>
               {(val) =>
                 val === "archived"
@@ -174,7 +215,7 @@ export function ItemsClient({
             if (val) setCategoryFilter(val);
           }}
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="w-full rounded-xl bg-slate-50/70">
             <SelectValue>
               {(val) =>
                 val === "all"
@@ -202,7 +243,7 @@ export function ItemsClient({
             if (val) setOwnerFilter(val);
           }}
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="w-full rounded-xl bg-slate-50/70">
             <SelectValue>
               {(val) =>
                 val === "all"
@@ -222,127 +263,168 @@ export function ItemsClient({
         </Select>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Items ({filteredItems.length})</CardTitle>
+      <Card className="overflow-hidden rounded-2xl border-slate-200/80 bg-white shadow-xs">
+        <CardHeader className="pb-3">
+          <CardTitle className="font-heading text-lg font-semibold text-slate-950">
+            Items ({filteredItems.length})
+          </CardTitle>
           <CardDescription>
             Sorted by upcoming expiry date. Watchers also receive reminders.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {filteredItems.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
+            <p className="border-t border-slate-100 px-6 py-10 text-center text-sm text-slate-500">
               No items match the current filters.
             </p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Item</TableHead>
-                  <TableHead>Owner</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Expiry</TableHead>
-                  <TableHead>Watchers</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredItems.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>
-                      <div className="space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-2 font-medium">
-                          <span>{item.title}</span>
-                          {item.idLast4 ? (
-                            <span className="font-mono text-xs text-muted-foreground">
-                              ••{item.idLast4}
-                            </span>
-                          ) : null}
-                          {item.status === "archived" ? (
-                            <Badge variant="secondary">Archived</Badge>
-                          ) : null}
-                        </div>
-                        {item.latestRenewal ? (
-                          <p className="text-xs text-muted-foreground">
-                            Renewed {item.renewalCount}× (last:{" "}
-                            {item.latestRenewal.oldExpiry} →{" "}
-                            {item.latestRenewal.newExpiry})
-                          </p>
-                        ) : null}
-                      </div>
-                    </TableCell>
-                    <TableCell>{item.ownerName}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {item.categoryName ?? "—"}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs">
-                          {item.expiryDate}
-                        </span>
-                        {item.status === "active" ? (
-                          <ExpiryBadge
-                            expiryDate={item.expiryDate}
-                            today={today}
-                          />
-                        ) : null}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {item.watcherNames.length > 0
-                        ? item.watcherNames.join(", ")
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setRenewTarget(item)}
-                        >
-                          <RefreshCwIcon />
-                          Renew
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => openEdit(item)}
-                        >
-                          <PencilIcon />
-                          Edit
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          disabled={isPending}
-                          onClick={() =>
-                            handleStatusChange(
-                              item,
-                              item.status === "active" ? "archived" : "active"
-                            )
-                          }
-                        >
-                          {item.status === "active" ? (
-                            <>
-                              <ArchiveIcon />
-                              Archive
-                            </>
-                          ) : (
-                            <>
-                              <ArchiveRestoreIcon />
-                              Restore
-                            </>
-                          )}
-                        </Button>
-                      </div>
-                    </TableCell>
+            <div className="overflow-x-auto border-t border-slate-100">
+              <Table>
+                <TableHeader className="bg-slate-50/70">
+                  <TableRow>
+                    <TableHead className="pl-6">Item</TableHead>
+                    <TableHead>Owner</TableHead>
+                    <TableHead>Category</TableHead>
+                    <TableHead>Expiry</TableHead>
+                    <TableHead>Watchers</TableHead>
+                    <TableHead className="pr-6 text-right">Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {filteredItems.map((item) => {
+                    const visual = getCategoryVisual(item.categoryName);
+                    const Icon = visual.icon;
+
+                    return (
+                      <TableRow key={item.id} className="hover:bg-slate-50/70">
+                        <TableCell className="pl-6">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={cn(
+                                "flex size-9 shrink-0 items-center justify-center rounded-xl",
+                                visual.tileClass
+                              )}
+                            >
+                              <Icon className="size-4" />
+                            </div>
+                            <div className="space-y-0.5">
+                              <div className="flex flex-wrap items-center gap-2 font-medium text-slate-950">
+                                <span>{item.title}</span>
+                                {item.idLast4 ? (
+                                  <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
+                                    ••{item.idLast4}
+                                  </span>
+                                ) : null}
+                                {item.status === "archived" ? (
+                                  <Badge variant="secondary">Archived</Badge>
+                                ) : null}
+                              </div>
+                              {item.latestRenewal ? (
+                                <p className="text-xs text-slate-500">
+                                  Renewed {item.renewalCount}× (last:{" "}
+                                  <span className="font-mono">
+                                    {item.latestRenewal.oldExpiry} →{" "}
+                                    {item.latestRenewal.newExpiry}
+                                  </span>
+                                  )
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-slate-700">
+                          {item.ownerName}
+                        </TableCell>
+                        <TableCell>
+                          {item.categoryName ? (
+                            <Badge
+                              variant="outline"
+                              className={cn(
+                                "rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                                visual.badgeClass
+                              )}
+                            >
+                              {item.categoryName}
+                            </Badge>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-xs text-slate-700 tabular-nums">
+                              {item.expiryDate}
+                            </span>
+                            {item.status === "active" ? (
+                              <ExpiryBadge
+                                expiryDate={item.expiryDate}
+                                today={today}
+                              />
+                            ) : null}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-slate-600">
+                          {item.watcherNames.length > 0
+                            ? item.watcherNames.join(", ")
+                            : "—"}
+                        </TableCell>
+                        <TableCell className="pr-6 text-right">
+                          <div className="flex justify-end gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setRenewTarget(item)}
+                              className="rounded-full border-slate-200/90 bg-white hover:bg-slate-50"
+                            >
+                              <RefreshCwIcon />
+                              Renew
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => openEdit(item)}
+                              className="rounded-full text-slate-600 hover:text-slate-950"
+                            >
+                              <PencilIcon />
+                              Edit
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              disabled={isPending}
+                              onClick={() =>
+                                handleStatusChange(
+                                  item,
+                                  item.status === "active"
+                                    ? "archived"
+                                    : "active"
+                                )
+                              }
+                              className="rounded-full text-slate-600 hover:text-slate-950"
+                            >
+                              {item.status === "active" ? (
+                                <>
+                                  <ArchiveIcon />
+                                  Archive
+                                </>
+                              ) : (
+                                <>
+                                  <ArchiveRestoreIcon />
+                                  Restore
+                                </>
+                              )}
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>
