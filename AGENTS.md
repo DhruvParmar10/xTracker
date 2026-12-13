@@ -1,4 +1,4 @@
-Read Plan.md for detailed instructions.
+Read PLAN.md for detailed instructions. Follow PLAN.md. Work one phase at a time. Stop at the end of each phase and report.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
