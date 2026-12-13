@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb, members, type Member } from "@/db";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -23,6 +24,7 @@ export class ForbiddenError extends Error {
  * Returns `null` if unauthenticated or not linked to an invited member row.
  */
 export async function getCurrentMember(): Promise<Member | null> {
+  await io();
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
