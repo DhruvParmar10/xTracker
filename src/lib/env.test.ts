@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   parseClientEnv,
+  parseCronEnv,
   parseDatabaseEnv,
+  parseEmailEnv,
   parseOcrEnv,
   parseSeedEnv,
   parseServerEnv,
@@ -120,5 +122,29 @@ describe("env validation", () => {
         SEED_ADMIN_NAME: "Admin",
       }).SEED_ADMIN_EMAIL
     ).toBe("admin@example.com");
+
+    expect(
+      parseCronEnv({
+        NODE_ENV: "development",
+        CRON_SECRET: "secret-123",
+      })
+    ).toMatchObject({
+      CRON_SECRET: "secret-123",
+      APP_TIMEZONE: "Asia/Kolkata",
+      DRY_RUN_NOTIFICATIONS: true,
+    });
+
+    expect(
+      parseEmailEnv({
+        NODE_ENV: "development",
+      }).DRY_RUN_NOTIFICATIONS
+    ).toBe(true);
+
+    expect(() =>
+      parseEmailEnv({
+        NODE_ENV: "production",
+        DRY_RUN_NOTIFICATIONS: "false",
+      })
+    ).toThrow(/RESEND_API_KEY/);
   });
 });

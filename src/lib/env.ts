@@ -112,6 +112,91 @@ export const supabaseAdminEnvSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
 });
 
+export const cronEnvSchema = z
+  .object({
+    NODE_ENV: z
+      .enum(["development", "test", "production"])
+      .default("development"),
+    CRON_SECRET: z.string().min(1),
+    APP_TIMEZONE: z
+      .string()
+      .min(1)
+      .default("Asia/Kolkata")
+      .refine(isValidTimeZone, "APP_TIMEZONE must be a valid IANA time zone"),
+    DRY_RUN_NOTIFICATIONS: z.enum(["true", "false"]).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.NODE_ENV === "production" &&
+      data.DRY_RUN_NOTIFICATIONS === undefined
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["DRY_RUN_NOTIFICATIONS"],
+        message:
+          'DRY_RUN_NOTIFICATIONS must be explicitly "true" or "false" in production',
+      });
+    }
+  })
+  .transform((data) => ({
+    ...data,
+    DRY_RUN_NOTIFICATIONS:
+      data.DRY_RUN_NOTIFICATIONS !== undefined
+        ? data.DRY_RUN_NOTIFICATIONS === "true"
+        : data.NODE_ENV !== "production",
+  }));
+
+export const emailEnvSchema = z
+  .object({
+    NODE_ENV: z
+      .enum(["development", "test", "production"])
+      .default("development"),
+    RESEND_API_KEY: optionalNonEmpty,
+    EMAIL_FROM: optionalNonEmpty,
+    DRY_RUN_NOTIFICATIONS: z.enum(["true", "false"]).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.NODE_ENV === "production" &&
+      data.DRY_RUN_NOTIFICATIONS === undefined
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["DRY_RUN_NOTIFICATIONS"],
+        message:
+          'DRY_RUN_NOTIFICATIONS must be explicitly "true" or "false" in production',
+      });
+    }
+    const dryRun =
+      data.DRY_RUN_NOTIFICATIONS !== undefined
+        ? data.DRY_RUN_NOTIFICATIONS === "true"
+        : data.NODE_ENV !== "production";
+    if (!dryRun) {
+      if (!data.RESEND_API_KEY) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["RESEND_API_KEY"],
+          message:
+            "RESEND_API_KEY is required when DRY_RUN_NOTIFICATIONS is false",
+        });
+      }
+      if (!data.EMAIL_FROM) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["EMAIL_FROM"],
+          message: "EMAIL_FROM is required when DRY_RUN_NOTIFICATIONS is false",
+        });
+      }
+    }
+  })
+  .transform((data) => ({
+    ...data,
+    DRY_RUN_NOTIFICATIONS:
+      data.DRY_RUN_NOTIFICATIONS !== undefined
+        ? data.DRY_RUN_NOTIFICATIONS === "true"
+        : data.NODE_ENV !== "production",
+  }));
+
 export const whatsappEnvSchema = z.object({
   WHATSAPP_ACCESS_TOKEN: z.string().min(1),
   WHATSAPP_PHONE_NUMBER_ID: z.string().min(1),
@@ -134,6 +219,8 @@ export type ClientEnv = z.infer<typeof clientEnvSchema>;
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 export type DatabaseEnv = z.infer<typeof databaseEnvSchema>;
 export type SupabaseAdminEnv = z.infer<typeof supabaseAdminEnvSchema>;
+export type CronEnv = z.infer<typeof cronEnvSchema>;
+export type EmailEnv = z.infer<typeof emailEnvSchema>;
 export type WhatsAppEnv = z.infer<typeof whatsappEnvSchema>;
 export type OcrEnv = z.infer<typeof ocrEnvSchema>;
 export type SeedEnv = z.infer<typeof seedEnvSchema>;
@@ -185,6 +272,26 @@ export function parseSupabaseAdminEnv(
   const result = supabaseAdminEnvSchema.safeParse(raw);
   if (!result.success) {
     throw formatZodError("Supabase admin", result.error);
+  }
+  return result.data;
+}
+
+/** Validate cron and timezone environment variables. */
+export function parseCronEnv(raw: Record<string, string | undefined>): CronEnv {
+  const result = cronEnvSchema.safeParse(raw);
+  if (!result.success) {
+    throw formatZodError("cron", result.error);
+  }
+  return result.data;
+}
+
+/** Validate email sender environment variables (requires Resend keys when dry-run is false). */
+export function parseEmailEnv(
+  raw: Record<string, string | undefined>
+): EmailEnv {
+  const result = emailEnvSchema.safeParse(raw);
+  if (!result.success) {
+    throw formatZodError("email", result.error);
   }
   return result.data;
 }
@@ -241,6 +348,16 @@ export function getDatabaseEnv(): DatabaseEnv {
 /** Load and validate Supabase admin environment variables from process.env. */
 export function getSupabaseAdminEnv(): SupabaseAdminEnv {
   return parseSupabaseAdminEnv(process.env);
+}
+
+/** Load and validate cron environment variables from process.env. */
+export function getCronEnv(): CronEnv {
+  return parseCronEnv(process.env);
+}
+
+/** Load and validate email environment variables from process.env. */
+export function getEmailEnv(): EmailEnv {
+  return parseEmailEnv(process.env);
 }
 
 /** Load and validate WhatsApp environment variables from process.env. */
