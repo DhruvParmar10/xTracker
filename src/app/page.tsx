@@ -6,7 +6,7 @@ export default function Home() {
       <main className="w-full max-w-md space-y-6 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
         <div className="space-y-2">
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-            Family Expiry Tracker
+            Documents Expiry Tracker
           </h1>
           <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
             Track household passports, licences, insurance policies, and

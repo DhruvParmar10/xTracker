@@ -15,7 +15,7 @@ async function AuthenticatedShell({ children }: { children: ReactNode }) {
               href="/dashboard"
               className="text-base font-semibold tracking-tight"
             >
-              Family Expiry Tracker
+              Documents Expiry Tracker
             </Link>
             <nav className="flex items-center gap-4 text-sm text-zinc-600 dark:text-zinc-400">
               <Link
