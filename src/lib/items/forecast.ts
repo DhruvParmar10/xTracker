@@ -17,12 +17,21 @@ const SHORT_MONTHS = [
   "Dec",
 ] as const;
 
+export type ForecastBucketItem = {
+  id: string;
+  title: string;
+  categoryName: string | null;
+  expiryDate: string;
+  isUrgent: boolean;
+};
+
 export type ForecastMonthBucket = {
   monthKey: string;
   label: string;
   year: number;
   count: number;
   urgentCount: number;
+  items: ForecastBucketItem[];
 };
 
 export type CategoryBreakdownEntry = {
@@ -35,7 +44,10 @@ export type CategoryBreakdownEntry = {
 
 export function getSixMonthExpiryForecast(
   items: ReadonlyArray<
-    Pick<ItemListRecord, "expiryDate"> & { status?: "active" | "archived" }
+    Pick<ItemListRecord, "expiryDate"> &
+      Partial<Pick<ItemListRecord, "id" | "title" | "categoryName">> & {
+        status?: "active" | "archived";
+      }
   >,
   today: string
 ): ForecastMonthBucket[] {
@@ -58,12 +70,13 @@ export function getSixMonthExpiryForecast(
       year,
       count: 0,
       urgentCount: 0,
+      items: [],
     };
     buckets.push(bucket);
     bucketIndex.set(monthKey, bucket);
   }
 
-  for (const item of items) {
+  for (const [index, item] of items.entries()) {
     if (item.status === "archived") {
       continue;
     }
@@ -76,10 +89,22 @@ export function getSixMonthExpiryForecast(
     if (!bucket) {
       continue;
     }
+    const isUrgent = getExpiryStatus(item.expiryDate, today).band === "red";
     bucket.count += 1;
-    if (getExpiryStatus(item.expiryDate, today).band === "red") {
+    if (isUrgent) {
       bucket.urgentCount += 1;
     }
+    bucket.items.push({
+      id: item.id ?? `item-${index}`,
+      title: item.title ?? "Document",
+      categoryName: item.categoryName ?? null,
+      expiryDate: item.expiryDate,
+      isUrgent,
+    });
+  }
+
+  for (const bucket of buckets) {
+    bucket.items.sort((a, b) => a.expiryDate.localeCompare(b.expiryDate));
   }
 
   return buckets;

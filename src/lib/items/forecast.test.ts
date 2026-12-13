@@ -49,11 +49,17 @@ describe("getSixMonthExpiryForecast", () => {
     ]);
     expect(buckets[0]?.count).toBe(1);
     expect(buckets[0]?.urgentCount).toBe(1);
+    expect(buckets[0]?.items).toHaveLength(1);
     expect(buckets[1]?.count).toBe(2);
     expect(buckets[1]?.urgentCount).toBe(1);
+    expect(buckets[1]?.items.map((item) => item.expiryDate)).toEqual([
+      "2026-12-05",
+      "2026-12-28",
+    ]);
     expect(buckets[2]?.count).toBe(1);
     expect(buckets[2]?.urgentCount).toBe(0);
     expect(buckets[4]?.count).toBe(0);
+    expect(buckets[4]?.items).toEqual([]);
   });
 
   it("returns empty buckets when today is invalid", () => {

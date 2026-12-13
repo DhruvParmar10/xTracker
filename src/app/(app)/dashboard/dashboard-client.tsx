@@ -49,7 +49,8 @@ type DashboardClientProps = {
   today: string;
 };
 
-const BLOCK_ROWS = 5;
+const MIN_BLOCK_ROWS = 5;
+const MAX_BLOCK_ROWS = 8;
 
 export function DashboardClient({
   items,
@@ -128,6 +129,29 @@ export function DashboardClient({
     }
     return peak?.monthKey ?? null;
   }, [forecastBuckets, selectedMonthKey]);
+
+  const totalBlockRows = useMemo(
+    () => Math.max(MIN_BLOCK_ROWS, Math.min(MAX_BLOCK_ROWS, maxBucketCount)),
+    [maxBucketCount]
+  );
+
+  const activeBucket = useMemo(
+    () =>
+      forecastBuckets.find((bucket) => bucket.monthKey === activeMonthKey) ??
+      forecastBuckets[0] ??
+      null,
+    [forecastBuckets, activeMonthKey]
+  );
+
+  const forecastCategories = useMemo(() => {
+    const seen = new Set<string>();
+    for (const bucket of forecastBuckets) {
+      for (const entry of bucket.items) {
+        seen.add(entry.categoryName ?? "Uncategorized");
+      }
+    }
+    return Array.from(seen);
+  }, [forecastBuckets]);
 
   const categoryBreakdown = useMemo(
     () => getCategoryBreakdown(activeItems, categories, today),
@@ -326,23 +350,15 @@ export function DashboardClient({
                 </div>
               </div>
 
-              {/* Segmented Cobalt Stacked Block Forecast */}
-              <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
+              {/* Segmented 1-box-per-document Category Block Forecast */}
+              <div className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4">
                 <div className="grid grid-cols-6 items-end gap-2 sm:gap-3">
                   {forecastBuckets.map((bucket) => {
-                    const filledBlocks =
-                      bucket.count === 0
-                        ? 0
-                        : Math.max(
-                            1,
-                            Math.min(
-                              BLOCK_ROWS,
-                              Math.ceil(
-                                (bucket.count / maxBucketCount) * BLOCK_ROWS
-                              )
-                            )
-                          );
                     const isActive = bucket.monthKey === activeMonthKey;
+                    const overflowCount =
+                      bucket.count > totalBlockRows
+                        ? bucket.count - (totalBlockRows - 1)
+                        : 0;
 
                     return (
                       <button
@@ -364,22 +380,44 @@ export function DashboardClient({
                         ) : null}
 
                         <div className="flex w-full flex-col-reverse gap-1.5">
-                          {Array.from({ length: BLOCK_ROWS }, (_, rowIdx) => {
-                            const isFilled = rowIdx < filledBlocks;
-                            return (
-                              <span
-                                key={rowIdx}
-                                className={cn(
-                                  "h-5 w-full rounded-[5px] transition-colors sm:h-6",
-                                  isFilled
-                                    ? isActive
-                                      ? "bg-primary shadow-xs"
-                                      : "bg-primary/85 group-hover:bg-primary"
-                                    : "bg-slate-200/75"
-                                )}
-                              />
-                            );
-                          })}
+                          {Array.from(
+                            { length: totalBlockRows },
+                            (_, rowIdx) => {
+                              const blockItem = bucket.items[rowIdx];
+                              const isOverflowSlot =
+                                overflowCount > 0 &&
+                                rowIdx === totalBlockRows - 1;
+
+                              if (!blockItem) {
+                                return (
+                                  <span
+                                    key={rowIdx}
+                                    className="h-5 w-full rounded-[5px] bg-slate-200/75 sm:h-6"
+                                  />
+                                );
+                              }
+
+                              const visual = getCategoryVisual(
+                                blockItem.categoryName
+                              );
+
+                              return (
+                                <span
+                                  key={blockItem.id}
+                                  title={`${blockItem.title} (${blockItem.categoryName ?? "Uncategorized"}) · ${blockItem.expiryDate}`}
+                                  className={cn(
+                                    "flex h-5 w-full items-center justify-center rounded-[5px] text-[10px] font-bold text-white transition-transform sm:h-6",
+                                    visual.blockClass,
+                                    isActive
+                                      ? "ring-2 ring-slate-900/15"
+                                      : "opacity-90 group-hover:opacity-100"
+                                  )}
+                                >
+                                  {isOverflowSlot ? `+${overflowCount}` : null}
+                                </span>
+                              );
+                            }
+                          )}
                         </div>
 
                         <span
@@ -396,6 +434,57 @@ export function DashboardClient({
                     );
                   })}
                 </div>
+
+                {activeBucket && activeBucket.items.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-200/70 pt-2.5 text-[11px] text-slate-600">
+                    <span className="font-semibold text-slate-800">
+                      {activeBucket.label}:
+                    </span>
+                    {activeBucket.items.map((entry) => {
+                      const visual = getCategoryVisual(entry.categoryName);
+                      return (
+                        <span
+                          key={entry.id}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-2 py-0.5 font-medium text-slate-700"
+                        >
+                          <span
+                            className={cn(
+                              "size-2 shrink-0 rounded-full",
+                              visual.dotClass
+                            )}
+                          />
+                          <span className="max-w-[130px] truncate">
+                            {entry.title}
+                          </span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                ) : forecastCategories.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-3 border-t border-slate-200/70 pt-2.5 text-[11px] text-slate-500">
+                    {forecastCategories.map((name) => {
+                      const visual = getCategoryVisual(name);
+                      return (
+                        <span
+                          key={name}
+                          className="inline-flex items-center gap-1.5"
+                        >
+                          <span
+                            className={cn(
+                              "size-2 rounded-full",
+                              visual.dotClass
+                            )}
+                          />
+                          <span>{name}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="border-t border-slate-200/70 pt-2 text-center text-[11px] text-slate-500">
+                    1 block = 1 expiring item, colored by category
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
