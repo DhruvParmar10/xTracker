@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { sanitizeNextPath } from "@/lib/auth/paths";
+
+const emptySubscribe = () => () => {};
 
 const ERROR_MESSAGES: Record<string, string> = {
   not_invited: "This email hasn’t been invited.",
@@ -14,6 +16,11 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 export function LoginForm() {
+  const isMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
   const searchParams = useSearchParams();
   const errorParam = searchParams.get("error");
   const nextPath = sanitizeNextPath(searchParams.get("next"));
@@ -68,6 +75,12 @@ export function LoginForm() {
       );
       setStatus("error");
     }
+  }
+
+  if (!isMounted) {
+    return (
+      <div className="h-32 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800" />
+    );
   }
 
   return (
