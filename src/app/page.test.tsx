@@ -1,8 +1,17 @@
-import { expect, test } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 import Home from "@/app/page";
 
-test("Home page renders a heading", () => {
-  render(<Home />);
-  expect(screen.getByRole("heading", { level: 1 })).toBeDefined();
+const { mockRedirect } = vi.hoisted(() => ({
+  mockRedirect: vi.fn((path: string) => {
+    throw new Error(`NEXT_REDIRECT:${path}`);
+  }),
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: mockRedirect,
+}));
+
+test("Root route redirects directly to /dashboard for internal usage", () => {
+  expect(() => Home()).toThrow("NEXT_REDIRECT:/dashboard");
+  expect(mockRedirect).toHaveBeenCalledWith("/dashboard");
 });

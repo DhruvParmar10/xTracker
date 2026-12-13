@@ -66,6 +66,12 @@ export async function updateSession(
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
 
+  if (pathname === "/") {
+    const destUrl = request.nextUrl.clone();
+    destUrl.pathname = user ? "/dashboard" : "/login";
+    return NextResponse.redirect(destUrl);
+  }
+
   if (protectedPath && !user) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";

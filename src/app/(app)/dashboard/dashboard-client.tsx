@@ -168,13 +168,13 @@ export function DashboardClient({
     <div className="space-y-6">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-full sm:w-72">
+          <div className="relative w-full sm:w-80">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Search items, owners, categories..."
+              placeholder="Search items, owners..."
               aria-label="Search active expiries"
               className="h-10 w-full rounded-full border border-slate-200/90 bg-white pr-9 pl-10 text-sm text-slate-900 shadow-xs transition outline-none placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/15"
             />

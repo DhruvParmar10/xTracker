@@ -1,17 +1,8 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
-export function PerspectiveBackdrop({
-  topActionHref,
-  topActionLabel,
-  children,
-}: {
-  topActionHref: "/login" | "/dashboard";
-  topActionLabel: string;
-  children: ReactNode;
-}) {
+export function PerspectiveBackdrop({ children }: { children: ReactNode }) {
   return (
-    <div className="relative flex min-h-screen flex-1 flex-col overflow-hidden bg-[#f4f7fc] text-slate-950">
+    <div className="relative flex min-h-screen w-full flex-1 flex-col overflow-hidden bg-[#f4f7fc] text-slate-950">
       {/* Bright architectural 3D perspective backdrop */}
       <div
         aria-hidden="true"
@@ -117,7 +108,7 @@ export function PerspectiveBackdrop({
         </svg>
 
         {/* Oversized perspective side typography */}
-        <div className="pointer-events-none absolute inset-y-0 left-3 hidden select-none items-center md:flex">
+        <div className="pointer-events-none absolute inset-y-0 left-3 hidden items-center select-none md:flex">
           <span
             className="font-heading text-[84px] leading-none font-black tracking-tighter text-blue-600/20 lg:text-[112px]"
             style={{ transform: "perspective(520px) rotateY(42deg)" }}
@@ -125,7 +116,7 @@ export function PerspectiveBackdrop({
             TRACK
           </span>
         </div>
-        <div className="pointer-events-none absolute inset-y-0 right-3 hidden select-none items-center md:flex">
+        <div className="pointer-events-none absolute inset-y-0 right-3 hidden items-center select-none md:flex">
           <span
             className="font-heading text-[84px] leading-none font-black tracking-tighter text-indigo-600/20 lg:text-[112px]"
             style={{ transform: "perspective(520px) rotateY(-42deg)" }}
@@ -142,27 +133,6 @@ export function PerspectiveBackdrop({
           </span>
         </div>
       </div>
-
-      {/* Top navigation bar */}
-      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
-        <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-blue-600 font-heading text-xs font-extrabold tracking-tight text-white shadow-[0_8px_20px_-4px_rgba(37,99,235,0.45)]">
-            DX
-          </span>
-          <span className="font-heading text-sm font-bold tracking-wider text-slate-950 uppercase sm:text-base">
-            Documents<span className="text-blue-600">.Tracker</span>
-          </span>
-        </Link>
-
-        <div className="flex items-center gap-2.5">
-          <Link
-            href={topActionHref}
-            className="rounded-full bg-slate-950 px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-600 sm:px-5 sm:py-2 sm:text-sm"
-          >
-            {topActionLabel}
-          </Link>
-        </div>
-      </header>
 
       {/* Center focal content */}
       <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-10">

@@ -5,7 +5,7 @@ import { LoginForm } from "./login-form";
 
 export default function LoginPage() {
   return (
-    <PerspectiveBackdrop topActionHref="/dashboard" topActionLabel="Dashboard">
+    <PerspectiveBackdrop>
       <div className="w-full max-w-md rounded-3xl border border-blue-200/80 bg-white/92 p-7 shadow-[0_24px_70px_-20px_rgba(37,99,235,0.22)] backdrop-blur-xl sm:p-8">
         <div className="mb-6 space-y-2 text-center">
           <div className="mx-auto inline-flex items-center gap-1.5 rounded-full border border-lime-300 bg-[#d9f99d] px-3 py-1 text-[11px] font-semibold tracking-wider text-slate-900 uppercase">
