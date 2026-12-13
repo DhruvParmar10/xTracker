@@ -11,7 +11,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:pull": "drizzle-kit pull",
+    "db:seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
     "@next/env": "^16.5.1",

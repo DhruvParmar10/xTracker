@@ -69,6 +69,10 @@ export const serverEnvSchema = z
         : data.NODE_ENV !== "production",
   }));
 
+export const databaseEnvSchema = z.object({
+  DATABASE_URL: z.string().min(1),
+});
+
 export const whatsappEnvSchema = z.object({
   WHATSAPP_ACCESS_TOKEN: z.string().min(1),
   WHATSAPP_PHONE_NUMBER_ID: z.string().min(1),
@@ -89,6 +93,7 @@ export const seedEnvSchema = z.object({
 
 export type ClientEnv = z.infer<typeof clientEnvSchema>;
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
+export type DatabaseEnv = z.infer<typeof databaseEnvSchema>;
 export type WhatsAppEnv = z.infer<typeof whatsappEnvSchema>;
 export type OcrEnv = z.infer<typeof ocrEnvSchema>;
 export type SeedEnv = z.infer<typeof seedEnvSchema>;
@@ -118,6 +123,17 @@ export function parseServerEnv(
   const result = serverEnvSchema.safeParse(raw);
   if (!result.success) {
     throw formatZodError("server", result.error);
+  }
+  return result.data;
+}
+
+/** Validate database connection string environment variable. */
+export function parseDatabaseEnv(
+  raw: Record<string, string | undefined>
+): DatabaseEnv {
+  const result = databaseEnvSchema.safeParse(raw);
+  if (!result.success) {
+    throw formatZodError("database", result.error);
   }
   return result.data;
 }
@@ -162,6 +178,11 @@ export function getClientEnv(): ClientEnv {
 /** Load and validate core server environment variables from process.env. */
 export function getServerEnv(): ServerEnv {
   return parseServerEnv(process.env);
+}
+
+/** Load and validate database connection environment variables from process.env. */
+export function getDatabaseEnv(): DatabaseEnv {
+  return parseDatabaseEnv(process.env);
 }
 
 /** Load and validate WhatsApp environment variables from process.env. */

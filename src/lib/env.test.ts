@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   parseClientEnv,
+  parseDatabaseEnv,
   parseOcrEnv,
   parseSeedEnv,
   parseServerEnv,
@@ -74,7 +75,13 @@ describe("env validation", () => {
     ).toThrow(/NEXT_PUBLIC_SUPABASE_URL/);
   });
 
-  it("validates WhatsApp, OCR, and Seed feature schemas", () => {
+  it("validates database, WhatsApp, OCR, and Seed feature schemas", () => {
+    expect(
+      parseDatabaseEnv({
+        DATABASE_URL: "postgresql://postgres:postgres@localhost:54322/postgres",
+      }).DATABASE_URL
+    ).toContain("postgresql://");
+
     expect(
       parseWhatsAppEnv({
         WHATSAPP_ACCESS_TOKEN: "token",
