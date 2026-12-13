@@ -27,3 +27,10 @@
 3. **Member deletion vs editing**: Because `items.owner_member_id` has `on delete restrict`, members are managed by creation and editing (including disabling alerts) rather than hard deletion.
 4. **Renewal validation**: Both Zod and Postgres (`renewals_new_expiry_after_old_check`) enforce `new_expiry > old_expiry`, and renewals update `items.expiry_date` and insert into `renewals` inside a single Drizzle transaction.
 5. **Per-request auth caching and local JWT claims verification**: `src/lib/supabase/proxy.ts` and `getCurrentMember()` use `supabase.auth.getClaims()` (verifying asymmetric JWTs locally via cached JWKS rather than hitting `/auth/v1/user` over HTTPS on every request), and `getCurrentMember()` is wrapped in `React.cache()` so `(app)/layout.tsx` and child pages share a single lookup per render. `/auth/callback` still uses `getUser()` during sign-in.
+
+## Phase 3: Reminder engine (email only)
+
+1. **Upcoming vs expired boundary**: `computeDueReminders` applies the `o, o-1, o-2` upcoming grace window only when `daysLeft >= 0`. When `daysLeft < 0`, only weekly overdue reminders (`daysLeft % 7 === 0`) apply, preventing `-1` or `-2` days from triggering an `"upcoming"` notice.
+2. **Dry-run logging in `notification_logs`**: When `DRY_RUN_NOTIFICATIONS=true`, `sendEmail()` logs the message to server console without calling Resend, and `runReminders()` records `status = 'sent'` with `provider_msg_id = 'dry-run'` in `notification_logs` so repeated local cron calls demonstrate duplicate suppression end-to-end.
+3. **Optional Resend keys during dry-run**: `RESEND_API_KEY` and `EMAIL_FROM` are strictly required only when `DRY_RUN_NOTIFICATIONS=false`.
+4. **Test reminder privacy**: The admin `"Send test reminder"` button sends exclusively to the currently signed-in admin's email and does not write a synthetic item row to `notification_logs`.

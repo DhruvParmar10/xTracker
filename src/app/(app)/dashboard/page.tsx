@@ -18,6 +18,7 @@ async function DashboardContent() {
       recentRenewals={data.recentRenewals}
       currentMemberId={member.id}
       currentMemberName={member.name}
+      isAdmin={member.role === "admin"}
       today={today}
     />
   );

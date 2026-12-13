@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { PencilIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
+import { MailIcon, PencilIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,7 @@ import type {
   RenewalHistoryRecord,
 } from "@/lib/items/queries";
 import { cn } from "cn";
+import { sendTestReminderAction } from "./actions";
 
 type DashboardClientProps = {
   items: ItemListRecord[];
@@ -39,6 +40,7 @@ type DashboardClientProps = {
   recentRenewals: RenewalHistoryRecord[];
   currentMemberId: string;
   currentMemberName: string;
+  isAdmin: boolean;
   today: string;
 };
 
@@ -55,12 +57,29 @@ export function DashboardClient({
   recentRenewals,
   currentMemberId,
   currentMemberName,
+  isAdmin,
   today,
 }: DashboardClientProps) {
   const [formOpen, setFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ItemListRecord | null>(null);
   const [renewTarget, setRenewTarget] = useState<ItemListRecord | null>(null);
-  const [banner, setBanner] = useState<string | null>(null);
+  const [banner, setBanner] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [isTestPending, startTestTransition] = useTransition();
+
+  function handleSendTestReminder() {
+    setBanner(null);
+    startTestTransition(async () => {
+      const result = await sendTestReminderAction();
+      if (!result.ok) {
+        setBanner({ kind: "error", text: result.error });
+        return;
+      }
+      setBanner({ kind: "success", text: result.message });
+    });
+  }
 
   const activeItems = useMemo(
     () => items.filter((item) => item.status === "active"),
@@ -90,20 +109,33 @@ export function DashboardClient({
           </span>{" "}
           · Today ({today})
         </p>
-        <Button
-          onClick={() => {
-            setEditingItem(null);
-            setFormOpen(true);
-          }}
-        >
-          <PlusIcon />
-          Add item
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {isAdmin ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isTestPending}
+              onClick={handleSendTestReminder}
+            >
+              <MailIcon />
+              {isTestPending ? "Sending test…" : "Send test reminder"}
+            </Button>
+          ) : null}
+          <Button
+            onClick={() => {
+              setEditingItem(null);
+              setFormOpen(true);
+            }}
+          >
+            <PlusIcon />
+            Add item
+          </Button>
+        </div>
       </div>
 
       {banner ? (
-        <Alert>
-          <AlertDescription>{banner}</AlertDescription>
+        <Alert variant={banner.kind === "error" ? "destructive" : "default"}>
+          <AlertDescription>{banner.text}</AlertDescription>
         </Alert>
       ) : null}
 
@@ -263,7 +295,7 @@ export function DashboardClient({
         members={members}
         categories={categories}
         defaultOwnerMemberId={currentMemberId}
-        onSuccess={(message) => setBanner(message)}
+        onSuccess={(message) => setBanner({ kind: "success", text: message })}
       />
 
       <RenewItemDialog
@@ -271,7 +303,7 @@ export function DashboardClient({
         onOpenChange={(open) => {
           if (!open) setRenewTarget(null);
         }}
-        onSuccess={(message) => setBanner(message)}
+        onSuccess={(message) => setBanner({ kind: "success", text: message })}
       />
     </div>
   );
