@@ -1,0 +1,141 @@
+import { asc, desc } from "drizzle-orm";
+import {
+  categories,
+  getDb,
+  items,
+  itemWatchers,
+  members,
+  renewals,
+} from "@/db";
+
+export type ItemListRecord = {
+  id: string;
+  title: string;
+  ownerMemberId: string;
+  ownerName: string;
+  categoryId: string | null;
+  categoryName: string | null;
+  idLast4: string | null;
+  issueDate: string | null;
+  expiryDate: string;
+  offsetsOverride: number[] | null;
+  status: "active" | "archived";
+  notes: string | null;
+  watcherMemberIds: string[];
+  watcherNames: string[];
+  latestRenewal: {
+    oldExpiry: string;
+    newExpiry: string;
+    renewedAt: string;
+  } | null;
+  renewalCount: number;
+};
+
+export type MemberOption = {
+  id: string;
+  name: string;
+};
+
+export type CategoryOption = {
+  id: string;
+  name: string;
+  defaultOffsets: number[];
+};
+
+export async function getItemsPageData(): Promise<{
+  items: ItemListRecord[];
+  members: MemberOption[];
+  categories: CategoryOption[];
+}> {
+  const db = getDb();
+
+  const [itemRows, memberRows, categoryRows, watcherRows, renewalRows] =
+    await Promise.all([
+      db.select().from(items).orderBy(asc(items.expiryDate), asc(items.title)),
+      db
+        .select({ id: members.id, name: members.name })
+        .from(members)
+        .orderBy(asc(members.name)),
+      db
+        .select({
+          id: categories.id,
+          name: categories.name,
+          defaultOffsets: categories.defaultOffsets,
+        })
+        .from(categories)
+        .orderBy(asc(categories.name)),
+      db.select().from(itemWatchers),
+      db
+        .select({
+          itemId: renewals.itemId,
+          oldExpiry: renewals.oldExpiry,
+          newExpiry: renewals.newExpiry,
+          renewedAt: renewals.renewedAt,
+        })
+        .from(renewals)
+        .orderBy(desc(renewals.renewedAt)),
+    ]);
+
+  const memberNameById = new Map(memberRows.map((m) => [m.id, m.name]));
+  const categoryNameById = new Map(categoryRows.map((c) => [c.id, c.name]));
+
+  const watchersByItem = new Map<string, string[]>();
+  for (const w of watcherRows) {
+    const list = watchersByItem.get(w.itemId) ?? [];
+    list.push(w.memberId);
+    watchersByItem.set(w.itemId, list);
+  }
+
+  const latestRenewalByItem = new Map<
+    string,
+    { oldExpiry: string; newExpiry: string; renewedAt: string }
+  >();
+  const renewalCountByItem = new Map<string, number>();
+  for (const r of renewalRows) {
+    renewalCountByItem.set(
+      r.itemId,
+      (renewalCountByItem.get(r.itemId) ?? 0) + 1
+    );
+    if (!latestRenewalByItem.has(r.itemId)) {
+      latestRenewalByItem.set(r.itemId, {
+        oldExpiry: r.oldExpiry,
+        newExpiry: r.newExpiry,
+        renewedAt: r.renewedAt,
+      });
+    }
+  }
+
+  const enrichedItems: ItemListRecord[] = itemRows.map((item) => {
+    const watcherMemberIds = watchersByItem.get(item.id) ?? [];
+    const watcherNames = watcherMemberIds
+      .map((id) => memberNameById.get(id))
+      .filter((name): name is string => Boolean(name));
+
+    return {
+      id: item.id,
+      title: item.title,
+      ownerMemberId: item.ownerMemberId,
+      ownerName: memberNameById.get(item.ownerMemberId) ?? "Unknown",
+      categoryId: item.categoryId,
+      categoryName: item.categoryId
+        ? (categoryNameById.get(item.categoryId) ?? null)
+        : null,
+      idLast4: item.idLast4,
+      issueDate: item.issueDate,
+      expiryDate: item.expiryDate,
+      offsetsOverride: item.offsetsOverride,
+      status: item.status,
+      notes: item.notes,
+      watcherMemberIds,
+      watcherNames,
+      latestRenewal: latestRenewalByItem.get(item.id) ?? null,
+      renewalCount: renewalCountByItem.get(item.id) ?? 0,
+    };
+  });
+
+  return {
+    items: enrichedItems,
+    members: memberRows,
+    categories: categoryRows,
+  };
+}

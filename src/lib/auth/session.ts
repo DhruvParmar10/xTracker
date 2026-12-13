@@ -75,6 +75,18 @@ export async function requireAdmin(): Promise<Member> {
 }
 
 /**
+ * Strict guard for Route Handlers / Server Actions requiring a signed-in member.
+ */
+export async function requireMemberOrThrow(): Promise<Member> {
+  const member = await getCurrentMember();
+  const access = checkMemberAccess(member, "member");
+  if (!access.ok) {
+    throw new UnauthorizedError();
+  }
+  return access.member;
+}
+
+/**
  * Strict guard for Route Handlers / API endpoints where throwing is preferred over redirecting.
  */
 export async function requireAdminOrThrow(): Promise<Member> {

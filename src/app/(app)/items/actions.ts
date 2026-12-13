@@ -1,0 +1,224 @@
+"use server";
+
+import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { getDb, items, itemWatchers, renewals } from "@/db";
+import { requireMemberOrThrow } from "@/lib/auth";
+import {
+  isRenewalAfterOldExpiry,
+  itemFormSchema,
+  renewItemSchema,
+  type ItemFormValues,
+  type RenewItemValues,
+} from "@/lib/validations/item";
+
+export type ItemActionResult =
+  { ok: true; message: string } | { ok: false; error: string };
+
+function revalidateItemViews() {
+  revalidatePath("/dashboard");
+  revalidatePath("/items");
+  revalidatePath("/categories");
+}
+
+export async function createItemAction(
+  input: ItemFormValues
+): Promise<ItemActionResult> {
+  await requireMemberOrThrow();
+
+  const parsed = itemFormSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid item details",
+    };
+  }
+
+  const data = parsed.data;
+  const db = getDb();
+
+  await db.transaction(async (tx) => {
+    const [inserted] = await tx
+      .insert(items)
+      .values({
+        title: data.title,
+        ownerMemberId: data.ownerMemberId,
+        categoryId: data.categoryId,
+        idLast4: data.idLast4,
+        issueDate: data.issueDate,
+        expiryDate: data.expiryDate,
+        offsetsOverride: data.offsetsOverride,
+        notes: data.notes,
+      })
+      .returning({ id: items.id });
+
+    if (data.watcherMemberIds.length > 0) {
+      await tx.insert(itemWatchers).values(
+        data.watcherMemberIds.map((memberId) => ({
+          itemId: inserted.id,
+          memberId,
+        }))
+      );
+    }
+  });
+
+  revalidateItemViews();
+  return { ok: true, message: `Added "${data.title}".` };
+}
+
+export async function updateItemAction(
+  itemId: string,
+  input: ItemFormValues
+): Promise<ItemActionResult> {
+  await requireMemberOrThrow();
+
+  if (!z.uuid().safeParse(itemId).success) {
+    return { ok: false, error: "Invalid item id." };
+  }
+
+  const parsed = itemFormSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid item details",
+    };
+  }
+
+  const data = parsed.data;
+  const db = getDb();
+
+  const found = await db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(items)
+      .set({
+        title: data.title,
+        ownerMemberId: data.ownerMemberId,
+        categoryId: data.categoryId,
+        idLast4: data.idLast4,
+        issueDate: data.issueDate,
+        expiryDate: data.expiryDate,
+        offsetsOverride: data.offsetsOverride,
+        notes: data.notes,
+      })
+      .where(eq(items.id, itemId))
+      .returning({ id: items.id });
+
+    if (!updated) {
+      return false;
+    }
+
+    await tx.delete(itemWatchers).where(eq(itemWatchers.itemId, itemId));
+
+    if (data.watcherMemberIds.length > 0) {
+      await tx.insert(itemWatchers).values(
+        data.watcherMemberIds.map((memberId) => ({
+          itemId,
+          memberId,
+        }))
+      );
+    }
+
+    return true;
+  });
+
+  if (!found) {
+    return { ok: false, error: "Item not found." };
+  }
+
+  revalidateItemViews();
+  return { ok: true, message: `Updated "${data.title}".` };
+}
+
+export async function setItemStatusAction(
+  itemId: string,
+  status: "active" | "archived"
+): Promise<ItemActionResult> {
+  await requireMemberOrThrow();
+
+  if (!z.uuid().safeParse(itemId).success) {
+    return { ok: false, error: "Invalid item id." };
+  }
+
+  const db = getDb();
+  const [updated] = await db
+    .update(items)
+    .set({ status })
+    .where(eq(items.id, itemId))
+    .returning({ title: items.title });
+
+  if (!updated) {
+    return { ok: false, error: "Item not found." };
+  }
+
+  revalidateItemViews();
+  return {
+    ok: true,
+    message:
+      status === "archived"
+        ? `Archived "${updated.title}".`
+        : `Restored "${updated.title}" to active.`,
+  };
+}
+
+export async function renewItemAction(
+  input: RenewItemValues
+): Promise<ItemActionResult> {
+  await requireMemberOrThrow();
+
+  const parsed = renewItemSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid renewal details",
+    };
+  }
+
+  const { itemId, newExpiry } = parsed.data;
+  const db = getDb();
+
+  const outcome = await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({
+        id: items.id,
+        title: items.title,
+        expiryDate: items.expiryDate,
+      })
+      .from(items)
+      .where(eq(items.id, itemId))
+      .limit(1);
+
+    if (!existing) {
+      return { ok: false as const, error: "Item not found." };
+    }
+
+    if (!isRenewalAfterOldExpiry(existing.expiryDate, newExpiry)) {
+      return {
+        ok: false as const,
+        error: `New expiry date must be after ${existing.expiryDate}.`,
+      };
+    }
+
+    await tx.insert(renewals).values({
+      itemId: existing.id,
+      oldExpiry: existing.expiryDate,
+      newExpiry,
+    });
+
+    await tx
+      .update(items)
+      .set({ expiryDate: newExpiry, status: "active" })
+      .where(eq(items.id, existing.id));
+
+    return {
+      ok: true as const,
+      message: `Renewed "${existing.title}" until ${newExpiry}.`,
+    };
+  });
+
+  if (outcome.ok) {
+    revalidateItemViews();
+  }
+
+  return outcome;
+}

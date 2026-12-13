@@ -1,6 +1,7 @@
 export {
   getCurrentMember,
   requireMember,
+  requireMemberOrThrow,
   requireAdmin,
   requireAdminOrThrow,
   UnauthorizedError,
