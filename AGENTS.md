@@ -3,6 +3,7 @@ Read PLAN.md for detailed instructions. Follow PLAN.md. Work one phase at a time
 For git commits follow this convention:
 docs/git-naming.md
 
+Commit changes whenever seems possible.
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

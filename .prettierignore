@@ -8,3 +8,5 @@ next-env.d.ts
 PLAN.md
 AGENTS.md
 docs/git-naming.md
+.agents/
+skills-lock.json
