@@ -19,3 +19,10 @@
 6. **Admin guard redirect target**: `requireAdmin()` redirects non-admin members to `/dashboard` in Server Components, while `requireAdminOrThrow()` throws `UnauthorizedError` / `ForbiddenError` for API routes and server actions.
 7. **Supabase public key compatibility**: `clientEnvSchema` and `serverEnvSchema` accept either `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` or `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and Supabase SSR helpers export both `createSupabaseBrowserClient`/`createSupabaseServerClient` and `createClient`.
 8. **Postgres driver version**: Pinned `postgres` to `^3.4.11` (3.x) for compatibility with `drizzle-orm` and `drizzle-kit`. Note that `drizzle-kit@0.31.11` `pull` can fail on `pg_get_constraintdef` over Supabase's transaction pooler, so `supabase/migrations/0001_init.sql` remains the schema source of truth.
+
+## Phase 2: Items, members and dashboard
+
+1. **Default permissions**: Every signed-in household member can view, create, edit, renew, and archive all household items; only `admin` members can access `/members` and `/categories` or mutate members and categories (enforced in both pages and server actions via `requireMember()` and `requireAdmin()`).
+2. **Optional member email when not inviting**: `members.email` is nullable in Postgres so household members who only receive WhatsApp alerts later (without logging in) can still be created, while inviting a member requires a valid email address.
+3. **Member deletion vs editing**: Because `items.owner_member_id` has `on delete restrict`, members are managed by creation and editing (including disabling alerts) rather than hard deletion.
+4. **Renewal validation**: Both Zod and Postgres (`renewals_new_expiry_after_old_check`) enforce `new_expiry > old_expiry`, and renewals update `items.expiry_date` and insert into `renewals` inside a single Drizzle transaction.

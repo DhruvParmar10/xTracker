@@ -1,0 +1,140 @@
+import { describe, expect, it } from "vitest";
+import { categorySchema, normalizeOffsets } from "@/lib/validations/category";
+import {
+  isRenewalAfterOldExpiry,
+  itemFormSchema,
+  renewItemSchema,
+} from "@/lib/validations/item";
+import { memberFormSchema } from "@/lib/validations/member";
+
+const ownerId = "11111111-1111-4111-8111-111111111111";
+const watcherId = "22222222-2222-4222-8222-222222222222";
+const categoryId = "33333333-3333-4333-8333-333333333333";
+
+describe("memberFormSchema", () => {
+  it("normalizes email and accepts E.164 WhatsApp numbers", () => {
+    const parsed = memberFormSchema.parse({
+      name: "  Asha  ",
+      email: "  Asha@Example.COM ",
+      whatsappNumber: "+919876543210",
+      role: "member",
+      hasAlertsEnabled: true,
+      sendInvite: true,
+    });
+    expect(parsed).toEqual({
+      name: "Asha",
+      email: "asha@example.com",
+      whatsappNumber: "+919876543210",
+      role: "member",
+      hasAlertsEnabled: true,
+      sendInvite: true,
+    });
+  });
+
+  it("rejects non-E.164 WhatsApp numbers", () => {
+    const result = memberFormSchema.safeParse({
+      name: "Asha",
+      email: "asha@example.com",
+      whatsappNumber: "9876543210",
+      role: "member",
+      hasAlertsEnabled: true,
+      sendInvite: false,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("requires email when sendInvite is true", () => {
+    const result = memberFormSchema.safeParse({
+      name: "Asha",
+      email: "",
+      whatsappNumber: "+919876543210",
+      role: "member",
+      hasAlertsEnabled: true,
+      sendInvite: true,
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
+describe("categorySchema", () => {
+  it("deduplicates and sorts offsets descending", () => {
+    expect(normalizeOffsets("7, 30, 7, 1, 60")).toEqual([60, 30, 7, 1]);
+    const parsed = categorySchema.parse({
+      name: "  Passport ",
+      defaultOffsets: "1, 7, 30, 90, 180",
+    });
+    expect(parsed).toEqual({
+      name: "Passport",
+      defaultOffsets: [180, 90, 30, 7, 1],
+    });
+  });
+
+  it("rejects empty or invalid offsets", () => {
+    expect(
+      categorySchema.safeParse({ name: "Test", defaultOffsets: "0, -5" })
+        .success
+    ).toBe(false);
+    expect(
+      categorySchema.safeParse({ name: "Test", defaultOffsets: "abc" }).success
+    ).toBe(false);
+  });
+});
+
+describe("itemFormSchema and renewItemSchema", () => {
+  it("validates a complete item and deduplicates watchers", () => {
+    const parsed = itemFormSchema.parse({
+      title: "  Family Car Insurance ",
+      ownerMemberId: ownerId,
+      categoryId,
+      idLast4: "98AB",
+      issueDate: "2026-01-01",
+      expiryDate: "2027-01-01",
+      offsetsOverride: "30, 7, 1",
+      notes: "Comprehensive policy",
+      watcherMemberIds: [watcherId, watcherId],
+    });
+    expect(parsed).toEqual({
+      title: "Family Car Insurance",
+      ownerMemberId: ownerId,
+      categoryId,
+      idLast4: "98AB",
+      issueDate: "2026-01-01",
+      expiryDate: "2027-01-01",
+      offsetsOverride: [30, 7, 1],
+      notes: "Comprehensive policy",
+      watcherMemberIds: [watcherId],
+    });
+  });
+
+  it("rejects full ID numbers (>4 chars) and expiry before issue date", () => {
+    expect(
+      itemFormSchema.safeParse({
+        title: "Passport",
+        ownerMemberId: ownerId,
+        idLast4: "12345",
+        expiryDate: "2027-01-01",
+      }).success
+    ).toBe(false);
+
+    expect(
+      itemFormSchema.safeParse({
+        title: "Passport",
+        ownerMemberId: ownerId,
+        issueDate: "2027-02-01",
+        expiryDate: "2027-01-01",
+      }).success
+    ).toBe(false);
+  });
+
+  it("validates renewal dates strictly after old expiry", () => {
+    expect(
+      renewItemSchema.safeParse({
+        itemId: ownerId,
+        newExpiry: "2028-01-01",
+      }).success
+    ).toBe(true);
+    expect(isRenewalAfterOldExpiry("2027-01-01", "2028-01-01")).toBe(true);
+    expect(isRenewalAfterOldExpiry("2027-01-01", "2027-01-01")).toBe(false);
+    expect(isRenewalAfterOldExpiry("2027-01-01", "2026-12-31")).toBe(false);
+  });
+});
