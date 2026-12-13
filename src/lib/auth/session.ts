@@ -1,0 +1,88 @@
+import { eq } from "drizzle-orm";
+import { redirect } from "next/navigation";
+import { getDb, members, type Member } from "@/db";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { checkMemberAccess } from "./guards";
+
+export class UnauthorizedError extends Error {
+  constructor(message = "Authentication required") {
+    super(message);
+    this.name = "UnauthorizedError";
+  }
+}
+
+export class ForbiddenError extends Error {
+  constructor(message = "Admin role required") {
+    super(message);
+    this.name = "ForbiddenError";
+  }
+}
+
+/**
+ * Look up the currently signed-in household member via Supabase Auth + `members.auth_user_id`.
+ * Returns `null` if unauthenticated or not linked to an invited member row.
+ */
+export async function getCurrentMember(): Promise<Member | null> {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user) {
+    return null;
+  }
+
+  const db = getDb();
+  const [member] = await db
+    .select()
+    .from(members)
+    .where(eq(members.authUserId, user.id))
+    .limit(1);
+
+  return member ?? null;
+}
+
+/**
+ * Require a signed-in household member. Redirects to `/login` when signed out
+ * or when the Supabase user is not linked to an invited member.
+ */
+export async function requireMember(): Promise<Member> {
+  const member = await getCurrentMember();
+  const access = checkMemberAccess(member, "member");
+  if (!access.ok) {
+    redirect("/login");
+  }
+  return access.member;
+}
+
+/**
+ * Require a signed-in admin member. Redirects to `/login` when signed out and
+ * to `/dashboard` when signed in as a non-admin member.
+ */
+export async function requireAdmin(): Promise<Member> {
+  const member = await getCurrentMember();
+  const access = checkMemberAccess(member, "admin");
+  if (!access.ok) {
+    if (access.reason === "unauthenticated") {
+      redirect("/login");
+    }
+    redirect("/dashboard");
+  }
+  return access.member;
+}
+
+/**
+ * Strict guard for Route Handlers / API endpoints where throwing is preferred over redirecting.
+ */
+export async function requireAdminOrThrow(): Promise<Member> {
+  const member = await getCurrentMember();
+  const access = checkMemberAccess(member, "admin");
+  if (!access.ok) {
+    if (access.reason === "unauthenticated") {
+      throw new UnauthorizedError();
+    }
+    throw new ForbiddenError();
+  }
+  return access.member;
+}
