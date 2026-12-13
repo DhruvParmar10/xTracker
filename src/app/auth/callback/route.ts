@@ -1,7 +1,9 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { eq, sql } from "drizzle-orm";
+import { revalidateTag } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb, members } from "@/db";
+import { HOUSEHOLD_CACHE_TAGS } from "@/lib/cache-tags";
 import {
   normalizeEmail,
   resolveMemberSignIn,
@@ -85,6 +87,7 @@ export async function GET(request: NextRequest) {
       .update(members)
       .set({ authUserId: user.id })
       .where(eq(members.id, resolution.memberId));
+    revalidateTag(HOUSEHOLD_CACHE_TAGS.members, { expire: 0 });
   }
 
   return NextResponse.redirect(new URL(nextPath, origin));

@@ -1,10 +1,11 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { updateTag } from "next/cache";
 import { z } from "zod";
 import { getDb, items, itemWatchers, renewals } from "@/db";
 import { requireMemberOrThrow } from "@/lib/auth";
+import { HOUSEHOLD_CACHE_TAGS } from "@/lib/cache-tags";
 import {
   isRenewalAfterOldExpiry,
   itemFormSchema,
@@ -17,9 +18,8 @@ export type ItemActionResult =
   { ok: true; message: string } | { ok: false; error: string };
 
 function revalidateItemViews() {
-  revalidatePath("/dashboard");
-  revalidatePath("/items");
-  revalidatePath("/categories");
+  updateTag(HOUSEHOLD_CACHE_TAGS.items);
+  updateTag(HOUSEHOLD_CACHE_TAGS.categories);
 }
 
 export async function createItemAction(

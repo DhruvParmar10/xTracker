@@ -1,10 +1,11 @@
 "use server";
 
 import { eq, sql } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { updateTag } from "next/cache";
 import { z } from "zod";
 import { categories, getDb } from "@/db";
 import { requireAdminOrThrow } from "@/lib/auth";
+import { HOUSEHOLD_CACHE_TAGS } from "@/lib/cache-tags";
 import {
   categorySchema,
   type CategoryFormValues,
@@ -42,9 +43,8 @@ export async function createCategoryAction(
     defaultOffsets: parsed.data.defaultOffsets,
   });
 
-  revalidatePath("/categories");
-  revalidatePath("/items");
-  revalidatePath("/dashboard");
+  updateTag(HOUSEHOLD_CACHE_TAGS.categories);
+  updateTag(HOUSEHOLD_CACHE_TAGS.items);
 
   return { ok: true, message: `Category "${parsed.data.name}" created.` };
 }
@@ -91,9 +91,8 @@ export async function updateCategoryAction(
     return { ok: false, error: "Category not found." };
   }
 
-  revalidatePath("/categories");
-  revalidatePath("/items");
-  revalidatePath("/dashboard");
+  updateTag(HOUSEHOLD_CACHE_TAGS.categories);
+  updateTag(HOUSEHOLD_CACHE_TAGS.items);
 
   return { ok: true, message: `Category "${parsed.data.name}" updated.` };
 }
@@ -117,9 +116,8 @@ export async function deleteCategoryAction(
     return { ok: false, error: "Category not found." };
   }
 
-  revalidatePath("/categories");
-  revalidatePath("/items");
-  revalidatePath("/dashboard");
+  updateTag(HOUSEHOLD_CACHE_TAGS.categories);
+  updateTag(HOUSEHOLD_CACHE_TAGS.items);
 
   return {
     ok: true,

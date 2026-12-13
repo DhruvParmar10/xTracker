@@ -1,24 +1,11 @@
-import { asc, eq, sql } from "drizzle-orm";
 import { Suspense } from "react";
-import { categories, getDb, items } from "@/db";
 import { requireAdmin } from "@/lib/auth";
+import { getCategoriesPageData } from "@/lib/items/queries";
 import { CategoriesClient } from "./categories-client";
 
 async function CategoriesContent() {
   await requireAdmin();
-  const db = getDb();
-
-  const rows = await db
-    .select({
-      id: categories.id,
-      name: categories.name,
-      defaultOffsets: categories.defaultOffsets,
-      itemCount: sql<number>`count(${items.id})::int`,
-    })
-    .from(categories)
-    .leftJoin(items, eq(items.categoryId, categories.id))
-    .groupBy(categories.id)
-    .orderBy(asc(categories.name));
+  const rows = await getCategoriesPageData();
 
   return <CategoriesClient categories={rows} />;
 }

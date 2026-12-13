@@ -1,13 +1,13 @@
-import { asc } from "drizzle-orm";
 import { Suspense } from "react";
-import { getDb, members } from "@/db";
 import { requireAdmin } from "@/lib/auth";
+import { getMembersPageData } from "@/lib/items/queries";
 import { MembersClient } from "./members-client";
 
 async function MembersContent() {
-  const currentAdmin = await requireAdmin();
-  const db = getDb();
-  const allMembers = await db.select().from(members).orderBy(asc(members.name));
+  const [currentAdmin, allMembers] = await Promise.all([
+    requireAdmin(),
+    getMembersPageData(),
+  ]);
 
   return (
     <MembersClient members={allMembers} currentMemberId={currentAdmin.id} />

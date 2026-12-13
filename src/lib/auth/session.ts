@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
-import { io } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getDb, members, type Member } from "@/db";
+import { HOUSEHOLD_CACHE_TAGS } from "@/lib/cache-tags";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { checkMemberAccess } from "./guards";
 
@@ -20,6 +21,23 @@ export class ForbiddenError extends Error {
   }
 }
 
+async function getCachedMemberByAuthUserId(
+  authUserId: string
+): Promise<Member | null> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(HOUSEHOLD_CACHE_TAGS.members);
+
+  const db = getDb();
+  const [member] = await db
+    .select()
+    .from(members)
+    .where(eq(members.authUserId, authUserId))
+    .limit(1);
+
+  return member ?? null;
+}
+
 /**
  * Look up the currently signed-in household member via Supabase Auth + `members.auth_user_id`.
  * Memoized per request with `React.cache` so `(app)/layout.tsx` and child pages share one lookup.
@@ -35,14 +53,7 @@ export const getCurrentMember = cache(async (): Promise<Member | null> => {
     return null;
   }
 
-  const db = getDb();
-  const [member] = await db
-    .select()
-    .from(members)
-    .where(eq(members.authUserId, authUserId))
-    .limit(1);
-
-  return member ?? null;
+  return getCachedMemberByAuthUserId(authUserId);
 });
 
 /**

@@ -1,10 +1,11 @@
 "use server";
 
 import { eq, sql } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { updateTag } from "next/cache";
 import { z } from "zod";
 import { getDb, members } from "@/db";
 import { requireAdminOrThrow } from "@/lib/auth";
+import { HOUSEHOLD_CACHE_TAGS } from "@/lib/cache-tags";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   memberFormSchema,
@@ -68,9 +69,7 @@ export async function createMemberAction(
     hasAlertsEnabled: data.hasAlertsEnabled,
   });
 
-  revalidatePath("/members");
-  revalidatePath("/items");
-  revalidatePath("/dashboard");
+  updateTag(HOUSEHOLD_CACHE_TAGS.members);
 
   if (data.sendInvite && data.email) {
     const oauthError = await preRegisterGmailForOAuth(data.email);
@@ -142,9 +141,7 @@ export async function updateMemberAction(
     return { ok: false, error: "Member not found." };
   }
 
-  revalidatePath("/members");
-  revalidatePath("/items");
-  revalidatePath("/dashboard");
+  updateTag(HOUSEHOLD_CACHE_TAGS.members);
 
   if (data.sendInvite && data.email) {
     const oauthError = await preRegisterGmailForOAuth(data.email);

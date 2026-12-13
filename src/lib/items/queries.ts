@@ -1,4 +1,5 @@
-import { asc, desc } from "drizzle-orm";
+import { asc, desc, eq, sql } from "drizzle-orm";
+import { cacheLife, cacheTag } from "next/cache";
 import {
   categories,
   getDb,
@@ -6,7 +7,9 @@ import {
   itemWatchers,
   members,
   renewals,
+  type Member,
 } from "@/db";
+import { HOUSEHOLD_CACHE_TAGS } from "@/lib/cache-tags";
 
 export type ItemListRecord = {
   id: string;
@@ -51,12 +54,27 @@ export type CategoryOption = {
   defaultOffsets: number[];
 };
 
+export type CategorySummaryRecord = {
+  id: string;
+  name: string;
+  defaultOffsets: number[];
+  itemCount: number;
+};
+
 export async function getItemsPageData(): Promise<{
   items: ItemListRecord[];
   members: MemberOption[];
   categories: CategoryOption[];
   recentRenewals: RenewalHistoryRecord[];
 }> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(
+    HOUSEHOLD_CACHE_TAGS.items,
+    HOUSEHOLD_CACHE_TAGS.members,
+    HOUSEHOLD_CACHE_TAGS.categories
+  );
+
   const db = getDb();
 
   const [itemRows, memberRows, categoryRows, watcherRows, renewalRows] =
@@ -163,4 +181,34 @@ export async function getItemsPageData(): Promise<{
     categories: categoryRows,
     recentRenewals,
   };
+}
+
+export async function getMembersPageData(): Promise<Member[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(HOUSEHOLD_CACHE_TAGS.members);
+
+  const db = getDb();
+  return db.select().from(members).orderBy(asc(members.name));
+}
+
+export async function getCategoriesPageData(): Promise<
+  CategorySummaryRecord[]
+> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(HOUSEHOLD_CACHE_TAGS.categories, HOUSEHOLD_CACHE_TAGS.items);
+
+  const db = getDb();
+  return db
+    .select({
+      id: categories.id,
+      name: categories.name,
+      defaultOffsets: categories.defaultOffsets,
+      itemCount: sql<number>`count(${items.id})::int`,
+    })
+    .from(categories)
+    .leftJoin(items, eq(items.categoryId, categories.id))
+    .groupBy(categories.id)
+    .orderBy(asc(categories.name));
 }
