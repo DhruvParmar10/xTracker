@@ -36,6 +36,15 @@ export type MemberOption = {
   name: string;
 };
 
+export type RenewalHistoryRecord = {
+  id: string;
+  itemId: string;
+  itemTitle: string;
+  oldExpiry: string;
+  newExpiry: string;
+  renewedAt: string;
+};
+
 export type CategoryOption = {
   id: string;
   name: string;
@@ -46,6 +55,7 @@ export async function getItemsPageData(): Promise<{
   items: ItemListRecord[];
   members: MemberOption[];
   categories: CategoryOption[];
+  recentRenewals: RenewalHistoryRecord[];
 }> {
   const db = getDb();
 
@@ -67,6 +77,7 @@ export async function getItemsPageData(): Promise<{
       db.select().from(itemWatchers),
       db
         .select({
+          id: renewals.id,
           itemId: renewals.itemId,
           oldExpiry: renewals.oldExpiry,
           newExpiry: renewals.newExpiry,
@@ -75,6 +86,8 @@ export async function getItemsPageData(): Promise<{
         .from(renewals)
         .orderBy(desc(renewals.renewedAt)),
     ]);
+
+  const itemTitleById = new Map(itemRows.map((i) => [i.id, i.title]));
 
   const memberNameById = new Map(memberRows.map((m) => [m.id, m.name]));
   const categoryNameById = new Map(categoryRows.map((c) => [c.id, c.name]));
@@ -133,9 +146,21 @@ export async function getItemsPageData(): Promise<{
     };
   });
 
+  const recentRenewals: RenewalHistoryRecord[] = renewalRows
+    .slice(0, 10)
+    .map((r) => ({
+      id: r.id,
+      itemId: r.itemId,
+      itemTitle: itemTitleById.get(r.itemId) ?? "Item",
+      oldExpiry: r.oldExpiry,
+      newExpiry: r.newExpiry,
+      renewedAt: r.renewedAt,
+    }));
+
   return {
     items: enrichedItems,
     members: memberRows,
     categories: categoryRows,
+    recentRenewals,
   };
 }
