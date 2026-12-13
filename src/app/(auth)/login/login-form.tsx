@@ -69,9 +69,7 @@ export function LoginForm() {
   }
 
   if (!isMounted) {
-    return (
-      <div className="h-12 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800" />
-    );
+    return <div className="h-11 animate-pulse rounded-full bg-slate-100" />;
   }
 
   return (
@@ -85,7 +83,7 @@ export function LoginForm() {
       <Button
         type="button"
         size="lg"
-        className="w-full"
+        className="h-11 w-full rounded-full bg-blue-600 text-sm font-semibold text-white shadow-[0_10px_24px_-6px_rgba(37,99,235,0.45)] hover:bg-blue-700"
         disabled={isRedirecting}
         onClick={handleGoogleSignIn}
       >
