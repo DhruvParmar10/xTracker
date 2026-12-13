@@ -1,10 +1,9 @@
-import nextEnv from "@next/env";
+import { loadEnvConfig } from "@next/env";
 import { sql } from "drizzle-orm";
 import { closeDb, getDb, categories, members } from "@/db";
 import { buildAdminMemberSeed, SEED_CATEGORIES } from "@/db/seed-data";
 import { getSeedEnv } from "@/lib/env";
 
-const { loadEnvConfig } = nextEnv;
 loadEnvConfig(process.cwd());
 
 async function main() {

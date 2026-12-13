@@ -1,7 +1,6 @@
-import nextEnv from "@next/env";
+import { loadEnvConfig } from "@next/env";
 import { defineConfig } from "drizzle-kit";
 
-const { loadEnvConfig } = nextEnv;
 loadEnvConfig(process.cwd());
 
 export default defineConfig({
