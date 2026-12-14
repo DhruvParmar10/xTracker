@@ -8,6 +8,7 @@ import {
   ScanTextIcon,
   Trash2Icon,
 } from "lucide-react";
+import { CameraViewfinder } from "@/components/items/camera-viewfinder";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -55,6 +56,7 @@ function ImageSlot({
   subtitle,
   image,
   disabled,
+  onOpenCamera,
   onPick,
   onClear,
 }: {
@@ -62,6 +64,7 @@ function ImageSlot({
   subtitle: string;
   image: SelectedImage | null;
   disabled: boolean;
+  onOpenCamera: (fallbackPicker: () => void) => void;
   onPick: (file: File) => void;
   onClear: () => void;
 }) {
@@ -136,7 +139,7 @@ function ImageSlot({
               variant="outline"
               size="sm"
               disabled={disabled}
-              onClick={() => cameraRef.current?.click()}
+              onClick={() => onOpenCamera(() => cameraRef.current?.click())}
               className="rounded-lg bg-white text-xs"
             >
               <CameraIcon className="size-3.5" />
@@ -161,7 +164,7 @@ function ImageSlot({
             type="button"
             variant="outline"
             disabled={disabled}
-            onClick={() => cameraRef.current?.click()}
+            onClick={() => onOpenCamera(() => cameraRef.current?.click())}
             className="h-10 justify-center rounded-xl border-slate-200 bg-white text-slate-800 hover:bg-slate-100"
           >
             <CameraIcon className="size-4" />
@@ -196,9 +199,13 @@ export function ScanDocumentDialog({
   const [frontImage, setFrontImage] = useState<SelectedImage | null>(null);
   const [backImage, setBackImage] = useState<SelectedImage | null>(null);
   const [showBackSlot, setShowBackSlot] = useState(false);
+  const [activeCameraSide, setActiveCameraSide] = useState<
+    "front" | "back" | null
+  >(null);
   const [isScanning, setIsScanning] = useState(false);
   const [progress, setProgress] = useState<OcrProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const fallbackPickerRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const url = frontImage?.previewUrl;
@@ -222,6 +229,23 @@ export function ScanDocumentDialog({
     setFrontImage(null);
     setBackImage(null);
     setShowBackSlot(false);
+    setActiveCameraSide(null);
+  }
+
+  function handleOpenCamera(
+    side: "front" | "back",
+    fallbackPicker: () => void
+  ) {
+    setError(null);
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.mediaDevices?.getUserMedia === "function"
+    ) {
+      fallbackPickerRef.current = fallbackPicker;
+      setActiveCameraSide(side);
+      return;
+    }
+    fallbackPicker();
   }
 
   function handleOpenChange(nextOpen: boolean) {
@@ -323,7 +347,7 @@ export function ScanDocumentDialog({
             <Label htmlFor="ocr-document-type">Document type</Label>
             <Select
               value={documentType}
-              disabled={isScanning}
+              disabled={isScanning || activeCameraSide !== null}
               onValueChange={(val) => {
                 if (val === "driving_licence" || val === "generic") {
                   setDocumentType(val);
@@ -350,38 +374,62 @@ export function ScanDocumentDialog({
             <p className="text-xs text-slate-500">{activeParser.description}</p>
           </div>
 
-          <ImageSlot
-            title="Front side"
-            subtitle="Ensure text and dates are sharp, flat, and well-lit."
-            image={frontImage}
-            disabled={isScanning}
-            onPick={(file) => setSlotImage("front", file)}
-            onClear={() => clearSlotImage("front")}
-          />
-
-          {showBackSlot || backImage ? (
-            <ImageSlot
-              title="Back side (optional)"
-              subtitle="Useful if validity dates or details are printed on the back."
-              image={backImage}
-              disabled={isScanning}
-              onPick={(file) => setSlotImage("back", file)}
-              onClear={() => {
-                clearSlotImage("back");
-                setShowBackSlot(false);
+          {activeCameraSide ? (
+            <CameraViewfinder
+              sideLabel={
+                activeCameraSide === "front" ? "Front side" : "Back side"
+              }
+              onCapture={(file) => {
+                const targetSide = activeCameraSide;
+                setActiveCameraSide(null);
+                setSlotImage(targetSide, file);
               }}
+              onFallbackToFilePicker={() => {
+                setActiveCameraSide(null);
+                fallbackPickerRef.current?.();
+              }}
+              onCancel={() => setActiveCameraSide(null)}
             />
           ) : (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={isScanning}
-              onClick={() => setShowBackSlot(true)}
-              className="h-8 px-2 text-xs text-primary hover:text-primary"
-            >
-              + Add back side (optional)
-            </Button>
+            <>
+              <ImageSlot
+                title="Front side"
+                subtitle="Ensure text and dates are sharp, flat, and well-lit."
+                image={frontImage}
+                disabled={isScanning}
+                onOpenCamera={(fallback) => handleOpenCamera("front", fallback)}
+                onPick={(file) => setSlotImage("front", file)}
+                onClear={() => clearSlotImage("front")}
+              />
+
+              {showBackSlot || backImage ? (
+                <ImageSlot
+                  title="Back side (optional)"
+                  subtitle="Useful if validity dates or details are printed on the back."
+                  image={backImage}
+                  disabled={isScanning}
+                  onOpenCamera={(fallback) =>
+                    handleOpenCamera("back", fallback)
+                  }
+                  onPick={(file) => setSlotImage("back", file)}
+                  onClear={() => {
+                    clearSlotImage("back");
+                    setShowBackSlot(false);
+                  }}
+                />
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={isScanning}
+                  onClick={() => setShowBackSlot(true)}
+                  className="h-8 px-2 text-xs text-primary hover:text-primary"
+                >
+                  + Add back side (optional)
+                </Button>
+              )}
+            </>
           )}
 
           {isScanning && progress ? (
@@ -414,7 +462,7 @@ export function ScanDocumentDialog({
           </Button>
           <Button
             type="button"
-            disabled={!frontImage || isScanning}
+            disabled={!frontImage || isScanning || activeCameraSide !== null}
             onClick={handleScan}
           >
             {isScanning ? (
