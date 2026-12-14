@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { formatDisplayDate } from "@/lib/dates";
 import { getEmailEnv } from "@/lib/env";
 
 export type ReminderEmailInput = {
@@ -39,6 +40,7 @@ export function buildReminderEmail(input: ReminderEmailInput): {
   const categoryLine = input.categoryName
     ? `Category: ${input.categoryName}\n`
     : "";
+  const formattedExpiryDate = formatDisplayDate(input.expiryDate);
 
   if (input.kind === "expired") {
     const overdueDays = Math.abs(input.daysLeft);
@@ -50,7 +52,7 @@ export function buildReminderEmail(input: ReminderEmailInput): {
         ``,
         `Item: ${input.itemTitle}`,
         `${categoryLine}Owner: ${input.ownerName}`,
-        `Expired on: ${input.expiryDate} (${overdueDays} ${dayWord} overdue)`,
+        `Expired on: ${formattedExpiryDate} (${overdueDays} ${dayWord} overdue)`,
         ``,
         `Please renew it and mark it renewed in the app to stop weekly overdue reminders.`,
       ].join("\n"),
@@ -59,13 +61,13 @@ export function buildReminderEmail(input: ReminderEmailInput): {
 
   if (input.daysLeft === 0) {
     return {
-      subject: `[Due today] ${input.itemTitle} expires today (${input.expiryDate})`,
+      subject: `[Due today] ${input.itemTitle} expires today (${formattedExpiryDate})`,
       text: [
         `Reminder from Family Expiry Tracker`,
         ``,
         `Item: ${input.itemTitle}`,
         `${categoryLine}Owner: ${input.ownerName}`,
-        `Expires today: ${input.expiryDate}`,
+        `Expires today: ${formattedExpiryDate}`,
         ``,
         `Please renew it and mark it renewed in the app.`,
       ].join("\n"),
@@ -80,7 +82,7 @@ export function buildReminderEmail(input: ReminderEmailInput): {
       ``,
       `Item: ${input.itemTitle}`,
       `${categoryLine}Owner: ${input.ownerName}`,
-      `Expires on: ${input.expiryDate} (${input.daysLeft} ${dayWord} left)`,
+      `Expires on: ${formattedExpiryDate} (${input.daysLeft} ${dayWord} left)`,
       ``,
       `Once renewed, open Family Expiry Tracker and mark the item as renewed.`,
     ].join("\n"),

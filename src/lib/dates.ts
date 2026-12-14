@@ -1,4 +1,5 @@
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const DISPLAY_DATE_RE = /^(\d{2})-(\d{2})-(\d{4})$/;
 
 /** Parse `YYYY-MM-DD` strictly, rejecting invalid calendar dates like `2026-02-30`. */
 export function parseIsoDateParts(
@@ -28,6 +29,40 @@ export function parseIsoDateParts(
 /** Return true if `value` is a valid `YYYY-MM-DD` calendar date. */
 export function isValidIsoDate(value: string): boolean {
   return parseIsoDateParts(value) !== null;
+}
+
+/** Format an ISO `YYYY-MM-DD` date string as `DD-MM-YYYY` for display across the app. */
+export function formatDisplayDate(value: string | null | undefined): string {
+  if (!value) {
+    return "";
+  }
+  const parts = parseIsoDateParts(value.trim());
+  if (!parts) {
+    return value;
+  }
+  const dd = String(parts.day).padStart(2, "0");
+  const mm = String(parts.month).padStart(2, "0");
+  const yyyy = String(parts.year).padStart(4, "0");
+  return `${dd}-${mm}-${yyyy}`;
+}
+
+/** Parse a `DD-MM-YYYY` display date strictly into ISO `YYYY-MM-DD`, or null if invalid. */
+export function parseDisplayDateToIso(value: string): string | null {
+  const match = DISPLAY_DATE_RE.exec(value.trim());
+  if (!match) {
+    return null;
+  }
+  const iso = `${match[3]}-${match[2]}-${match[1]}`;
+  return isValidIsoDate(iso) ? iso : null;
+}
+
+/** Normalize either `DD-MM-YYYY` or `YYYY-MM-DD` into canonical ISO `YYYY-MM-DD`, or null if invalid. */
+export function normalizeDateInputToIso(value: string): string | null {
+  const trimmed = value.trim();
+  if (isValidIsoDate(trimmed)) {
+    return trimmed;
+  }
+  return parseDisplayDateToIso(trimmed);
 }
 
 /** Format `now` as `YYYY-MM-DD` in the given IANA time zone (defaults to `Asia/Kolkata`). */

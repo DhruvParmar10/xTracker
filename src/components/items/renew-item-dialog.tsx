@@ -3,9 +3,10 @@
 import { useEffect, useState, useTransition } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { RefreshCwIcon } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-input";
 import {
   Dialog,
   DialogContent,
@@ -14,8 +15,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formatDisplayDate } from "@/lib/dates";
 import {
   isRenewalAfterOldExpiry,
   renewItemSchema,
@@ -59,7 +60,9 @@ export function RenewItemDialog({
     setFormError(null);
 
     if (!isRenewalAfterOldExpiry(item.expiryDate, values.newExpiry)) {
-      setFormError(`New expiry date must be after ${item.expiryDate}.`);
+      setFormError(
+        `New expiry date must be after ${formatDisplayDate(item.expiryDate)}.`
+      );
       return;
     }
 
@@ -84,7 +87,7 @@ export function RenewItemDialog({
           </DialogTitle>
           <DialogDescription>
             {item
-              ? `Update expiry for "${item.title}" (currently ${item.expiryDate}) and record a renewal entry.`
+              ? `Update expiry for "${item.title}" (currently ${formatDisplayDate(item.expiryDate)}) and record a renewal entry.`
               : ""}
           </DialogDescription>
         </DialogHeader>
@@ -98,11 +101,18 @@ export function RenewItemDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="renew-new-expiry">New expiry date</Label>
-            <Input
-              id="renew-new-expiry"
-              type="date"
-              min={item?.expiryDate}
-              {...form.register("newExpiry")}
+            <Controller
+              control={form.control}
+              name="newExpiry"
+              render={({ field }) => (
+                <DateInput
+                  id="renew-new-expiry"
+                  min={item?.expiryDate}
+                  value={typeof field.value === "string" ? field.value : ""}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                />
+              )}
             />
             {form.formState.errors.newExpiry ? (
               <p className="text-xs text-destructive">

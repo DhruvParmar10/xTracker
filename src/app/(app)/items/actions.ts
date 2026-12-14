@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getDb, items, itemWatchers, renewals } from "@/db";
 import { requireMemberOrThrow } from "@/lib/auth";
 import { HOUSEHOLD_CACHE_TAGS } from "@/lib/cache-tags";
+import { formatDisplayDate } from "@/lib/dates";
 import {
   isRenewalAfterOldExpiry,
   itemFormSchema,
@@ -195,7 +196,7 @@ export async function renewItemAction(
     if (!isRenewalAfterOldExpiry(existing.expiryDate, newExpiry)) {
       return {
         ok: false as const,
-        error: `New expiry date must be after ${existing.expiryDate}.`,
+        error: `New expiry date must be after ${formatDisplayDate(existing.expiryDate)}.`,
       };
     }
 
@@ -212,7 +213,7 @@ export async function renewItemAction(
 
     return {
       ok: true as const,
-      message: `Renewed "${existing.title}" until ${newExpiry}.`,
+      message: `Renewed "${existing.title}" until ${formatDisplayDate(newExpiry)}.`,
     };
   });
 

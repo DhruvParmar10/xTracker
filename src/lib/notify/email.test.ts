@@ -15,7 +15,7 @@ describe("buildReminderEmail", () => {
     expect(email.subject).toBe("[Reminder] Asha Passport expires in 30 days");
     expect(email.text).toContain("Category: Passport");
     expect(email.text).toContain("Owner: Asha");
-    expect(email.text).toContain("2026-07-01 (30 days left)");
+    expect(email.text).toContain("01-07-2026 (30 days left)");
   });
 
   it("formats expiry day and overdue reminder emails", () => {
@@ -28,7 +28,7 @@ describe("buildReminderEmail", () => {
       kind: "upcoming",
     });
     expect(dueToday.subject).toBe(
-      "[Due today] PUC Certificate expires today (2026-06-01)"
+      "[Due today] PUC Certificate expires today (01-06-2026)"
     );
 
     const overdue = buildReminderEmail({

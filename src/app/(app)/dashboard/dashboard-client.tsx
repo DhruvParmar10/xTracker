@@ -25,6 +25,7 @@ import {
 import { ExpiryBadge } from "@/components/items/expiry-badge";
 import { ItemFormDialog } from "@/components/items/item-form-dialog";
 import { RenewItemDialog } from "@/components/items/renew-item-dialog";
+import { formatDisplayDate } from "@/lib/dates";
 import { getCategoryVisual } from "@/lib/items/category-visuals";
 import { getExpiryStatus } from "@/lib/items/expiry";
 import {
@@ -213,7 +214,9 @@ export function DashboardClient({
             <span className="size-1.5 rounded-full bg-emerald-500" />
             <span>{currentMemberName}</span>
             <span className="text-slate-300">·</span>
-            <span className="font-mono text-slate-500">{today}</span>
+            <span className="font-mono text-slate-500">
+              {formatDisplayDate(today)}
+            </span>
           </span>
         </div>
 
@@ -415,7 +418,7 @@ export function DashboardClient({
                               return (
                                 <span
                                   key={blockItem.id}
-                                  title={`${blockItem.title} (${blockItem.categoryName ?? "Uncategorized"}) · ${blockItem.expiryDate}`}
+                                  title={`${blockItem.title} (${blockItem.categoryName ?? "Uncategorized"}) · ${formatDisplayDate(blockItem.expiryDate)}`}
                                   className={cn(
                                     "flex h-5 w-full items-center justify-center rounded-[5px] text-[10px] font-bold text-white transition-transform sm:h-6",
                                     visual.blockClass,
@@ -591,7 +594,7 @@ export function DashboardClient({
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
                               <span>Owner: {item.ownerName}</span>
                               <span className="font-mono text-slate-600 tabular-nums">
-                                Expires {item.expiryDate}
+                                Expires {formatDisplayDate(item.expiryDate)}
                               </span>
                               {item.watcherNames.length > 0 ? (
                                 <span>

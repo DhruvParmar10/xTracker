@@ -1,7 +1,7 @@
 "use server";
 
 import { requireAdminOrThrow } from "@/lib/auth";
-import { getTodayInTimeZone } from "@/lib/dates";
+import { formatDisplayDate, getTodayInTimeZone } from "@/lib/dates";
 import { sendEmail } from "@/lib/notify/email";
 
 export type TestReminderResult =
@@ -27,7 +27,7 @@ export async function sendTestReminderAction(): Promise<TestReminderResult> {
     text: [
       `Hello ${admin.name},`,
       ``,
-      `This is a test reminder triggered from Family Expiry Tracker on ${today} (${timeZone}).`,
+      `This is a test reminder triggered from Family Expiry Tracker on ${formatDisplayDate(today)} (${timeZone}).`,
       `Your email reminder configuration is working.`,
     ].join("\n"),
   });

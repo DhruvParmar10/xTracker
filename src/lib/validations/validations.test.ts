@@ -1,4 +1,9 @@
 import { describe, expect, it } from "vitest";
+import {
+  formatDisplayDate,
+  normalizeDateInputToIso,
+  parseDisplayDateToIso,
+} from "@/lib/dates";
 import { categorySchema, normalizeOffsets } from "@/lib/validations/category";
 import {
   isRenewalAfterOldExpiry,
@@ -148,5 +153,34 @@ describe("itemFormSchema and renewItemSchema", () => {
     expect(isRenewalAfterOldExpiry("2027-01-01", "2028-01-01")).toBe(true);
     expect(isRenewalAfterOldExpiry("2027-01-01", "2027-01-01")).toBe(false);
     expect(isRenewalAfterOldExpiry("2027-01-01", "2026-12-31")).toBe(false);
+  });
+
+  it("formats and parses DD-MM-YYYY dates consistently and normalizes form inputs", () => {
+    expect(formatDisplayDate("2026-07-01")).toBe("01-07-2026");
+    expect(parseDisplayDateToIso("01-07-2026")).toBe("2026-07-01");
+    expect(parseDisplayDateToIso("31-02-2026")).toBeNull();
+    expect(normalizeDateInputToIso("14-12-2030")).toBe("2030-12-14");
+    expect(normalizeDateInputToIso("2030-12-14")).toBe("2030-12-14");
+
+    const parsed = itemFormSchema.parse({
+      title: "Passport",
+      ownerMemberId: ownerId,
+      categoryId: "",
+      idLast4: "",
+      issueDate: "05-03-2024",
+      expiryDate: "04-03-2034",
+      offsetsOverride: "",
+      notes: "",
+    });
+    expect(parsed.issueDate).toBe("2024-03-05");
+    expect(parsed.expiryDate).toBe("2034-03-04");
+
+    expect(
+      itemFormSchema.safeParse({
+        title: "Passport",
+        ownerMemberId: ownerId,
+        expiryDate: "31-02-2034",
+      }).success
+    ).toBe(false);
   });
 });

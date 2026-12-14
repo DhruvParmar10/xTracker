@@ -1,16 +1,24 @@
 import { z } from "zod";
-import { isValidIsoDate } from "@/lib/dates";
+import { isValidIsoDate, normalizeDateInputToIso } from "@/lib/dates";
 import { normalizeOffsets } from "@/lib/validations/category";
 
 export const ID_LAST4_REGEX = /^[A-Za-z0-9]{1,4}$/;
 
-const optionalDateSchema = z.preprocess(
-  (value) => (typeof value === "string" && value.trim() === "" ? null : value),
-  z
+const optionalDateSchema = z.preprocess((value) => {
+  if (typeof value !== "string") return value;
+  const trimmed = value.trim();
+  if (trimmed === "") return null;
+  return normalizeDateInputToIso(trimmed) ?? trimmed;
+}, z.string().refine(isValidIsoDate, "Use DD-MM-YYYY with a valid calendar date").nullable());
+
+function makeRequiredDateSchema(requiredMessage: string) {
+  return z
     .string()
-    .refine(isValidIsoDate, "Use YYYY-MM-DD with a valid calendar date")
-    .nullable()
-);
+    .trim()
+    .min(1, requiredMessage)
+    .transform((value) => normalizeDateInputToIso(value) ?? value)
+    .refine(isValidIsoDate, "Use DD-MM-YYYY with a valid calendar date");
+}
 
 const optionalIdLast4Schema = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? null : value),
@@ -69,10 +77,7 @@ export const itemFormSchema = z
     categoryId: optionalCategoryIdSchema,
     idLast4: optionalIdLast4Schema,
     issueDate: optionalDateSchema,
-    expiryDate: z
-      .string()
-      .min(1, "Expiry date is required")
-      .refine(isValidIsoDate, "Use YYYY-MM-DD with a valid calendar date"),
+    expiryDate: makeRequiredDateSchema("Expiry date is required"),
     offsetsOverride: optionalOffsetsOverrideSchema,
     notes: optionalNotesSchema,
     watcherMemberIds: z
@@ -92,10 +97,7 @@ export const itemFormSchema = z
 
 export const renewItemSchema = z.object({
   itemId: z.uuid("Invalid item"),
-  newExpiry: z
-    .string()
-    .min(1, "New expiry date is required")
-    .refine(isValidIsoDate, "Use YYYY-MM-DD with a valid calendar date"),
+  newExpiry: makeRequiredDateSchema("New expiry date is required"),
 });
 
 /** Validate that the renewed expiry date is strictly after the current expiry date. */

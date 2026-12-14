@@ -49,6 +49,7 @@ import { ExpiryBadge } from "@/components/items/expiry-badge";
 import { ItemFormDialog } from "@/components/items/item-form-dialog";
 import { RenewItemDialog } from "@/components/items/renew-item-dialog";
 import { ScanDocumentDialog } from "@/components/items/scan-document-dialog";
+import { formatDisplayDate } from "@/lib/dates";
 import { getCategoryVisual } from "@/lib/items/category-visuals";
 import type { OcrExtractedFields } from "@/lib/ocr";
 import type {
@@ -373,8 +374,13 @@ export function ItemsClient({
                                 <p className="text-xs text-slate-500">
                                   Renewed {item.renewalCount}× (last:{" "}
                                   <span className="font-mono">
-                                    {item.latestRenewal.oldExpiry} →{" "}
-                                    {item.latestRenewal.newExpiry}
+                                    {formatDisplayDate(
+                                      item.latestRenewal.oldExpiry
+                                    )}{" "}
+                                    →{" "}
+                                    {formatDisplayDate(
+                                      item.latestRenewal.newExpiry
+                                    )}
                                   </span>
                                   )
                                 </p>
@@ -403,7 +409,7 @@ export function ItemsClient({
                         <TableCell>
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono text-xs text-slate-700 tabular-nums">
-                              {item.expiryDate}
+                              {formatDisplayDate(item.expiryDate)}
                             </span>
                             {item.status === "active" ? (
                               <ExpiryBadge

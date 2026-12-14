@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DateInput } from "@/components/ui/date-input";
 import {
   Dialog,
   DialogContent,
@@ -31,6 +32,7 @@ import type {
   ItemListRecord,
   MemberOption,
 } from "@/lib/items/queries";
+import { formatDisplayDate } from "@/lib/dates";
 import { itemFormSchema, type ItemFormValues } from "@/lib/validations/item";
 import type { OcrExtractedFields } from "@/lib/ocr";
 import { cn } from "cn";
@@ -214,7 +216,7 @@ export function ItemFormDialog({
                             : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
                         )}
                       >
-                        Primary: {ocrDraft.expiryDate}
+                        Primary: {formatDisplayDate(ocrDraft.expiryDate)}
                       </button>
                     ) : null}
                     {ocrDraft.alternateExpiryDates.map((alt) => (
@@ -234,7 +236,7 @@ export function ItemFormDialog({
                             : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
                         )}
                       >
-                        {alt.label}: {alt.date}
+                        {alt.label}: {formatDisplayDate(alt.date)}
                       </button>
                     ))}
                   </div>
@@ -373,10 +375,17 @@ export function ItemFormDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="item-issue-date">Issue date (optional)</Label>
-              <Input
-                id="item-issue-date"
-                type="date"
-                {...form.register("issueDate")}
+              <Controller
+                control={form.control}
+                name="issueDate"
+                render={({ field }) => (
+                  <DateInput
+                    id="item-issue-date"
+                    value={typeof field.value === "string" ? field.value : ""}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                  />
+                )}
               />
               {form.formState.errors.issueDate ? (
                 <p className="text-xs text-destructive">
@@ -387,10 +396,17 @@ export function ItemFormDialog({
 
             <div className="space-y-1.5">
               <Label htmlFor="item-expiry-date">Expiry date</Label>
-              <Input
-                id="item-expiry-date"
-                type="date"
-                {...form.register("expiryDate")}
+              <Controller
+                control={form.control}
+                name="expiryDate"
+                render={({ field }) => (
+                  <DateInput
+                    id="item-expiry-date"
+                    value={typeof field.value === "string" ? field.value : ""}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                  />
+                )}
               />
               {form.formState.errors.expiryDate ? (
                 <p className="text-xs text-destructive">
