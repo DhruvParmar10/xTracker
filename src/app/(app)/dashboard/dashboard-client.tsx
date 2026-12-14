@@ -703,7 +703,7 @@ export function DashboardClient({
                           </span>
                         ) : entry.nextExpiryDate ? (
                           <span className="font-mono text-xs text-slate-500 tabular-nums">
-                            Next {entry.nextExpiryDate}
+                            Next {formatDisplayDate(entry.nextExpiryDate)}
                           </span>
                         ) : (
                           <span className="text-xs text-slate-400">Clear</span>
