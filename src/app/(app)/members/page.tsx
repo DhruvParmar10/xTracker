@@ -4,10 +4,8 @@ import { getMembersPageData } from "@/lib/items/queries";
 import { MembersClient } from "./members-client";
 
 async function MembersContent() {
-  const [currentAdmin, allMembers] = await Promise.all([
-    requireAdmin(),
-    getMembersPageData(),
-  ]);
+  const currentAdmin = await requireAdmin();
+  const allMembers = await getMembersPageData();
 
   return (
     <MembersClient members={allMembers} currentMemberId={currentAdmin.id} />

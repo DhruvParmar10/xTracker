@@ -23,8 +23,12 @@ export function isAuthorizedCronRequest(
 }
 
 export async function GET(request: Request) {
-  const { CRON_SECRET } = getCronEnv();
   const authHeader = request.headers.get("authorization");
+  if (!authHeader) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { CRON_SECRET } = getCronEnv();
 
   if (!isAuthorizedCronRequest(authHeader, CRON_SECRET)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
