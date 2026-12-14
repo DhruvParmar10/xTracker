@@ -2,8 +2,10 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { ChevronDownIcon, ChevronUpIcon, ScanTextIcon } from "lucide-react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -30,12 +32,15 @@ import type {
   MemberOption,
 } from "@/lib/items/queries";
 import { itemFormSchema, type ItemFormValues } from "@/lib/validations/item";
+import type { OcrExtractedFields } from "@/lib/ocr";
+import { cn } from "cn";
 import { createItemAction, updateItemAction } from "@/app/(app)/items/actions";
 
 type ItemFormDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editingItem: ItemListRecord | null;
+  ocrDraft?: OcrExtractedFields | null;
   members: MemberOption[];
   categories: CategoryOption[];
   defaultOwnerMemberId: string;
@@ -44,7 +49,8 @@ type ItemFormDialogProps = {
 
 function buildDefaults(
   editingItem: ItemListRecord | null,
-  defaultOwnerMemberId: string
+  defaultOwnerMemberId: string,
+  ocrDraft?: OcrExtractedFields | null
 ): ItemFormValues {
   if (editingItem) {
     return {
@@ -59,6 +65,20 @@ function buildDefaults(
         : "",
       notes: editingItem.notes ?? "",
       watcherMemberIds: editingItem.watcherMemberIds,
+    };
+  }
+
+  if (ocrDraft) {
+    return {
+      title: ocrDraft.title,
+      ownerMemberId: ocrDraft.matchedMemberId ?? defaultOwnerMemberId,
+      categoryId: ocrDraft.categoryId ?? "",
+      idLast4: ocrDraft.idLast4 ?? "",
+      issueDate: ocrDraft.issueDate ?? "",
+      expiryDate: ocrDraft.expiryDate ?? "",
+      offsetsOverride: "",
+      notes: "",
+      watcherMemberIds: [],
     };
   }
 
@@ -79,24 +99,39 @@ export function ItemFormDialog({
   open,
   onOpenChange,
   editingItem,
+  ocrDraft = null,
   members,
   categories,
   defaultOwnerMemberId,
   onSuccess,
 }: ItemFormDialogProps) {
   const [formError, setFormError] = useState<string | null>(null);
+  const [showRawOcr, setShowRawOcr] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const form = useForm<ItemFormValues>({
     resolver: zodResolver(itemFormSchema),
-    defaultValues: buildDefaults(editingItem, defaultOwnerMemberId),
+    defaultValues: buildDefaults(editingItem, defaultOwnerMemberId, ocrDraft),
+  });
+
+  const watchedExpiryDate = useWatch({
+    control: form.control,
+    name: "expiryDate",
   });
 
   useEffect(() => {
     if (open) {
-      form.reset(buildDefaults(editingItem, defaultOwnerMemberId));
+      form.reset(buildDefaults(editingItem, defaultOwnerMemberId, ocrDraft));
     }
-  }, [open, editingItem, defaultOwnerMemberId, form]);
+  }, [open, editingItem, ocrDraft, defaultOwnerMemberId, form]);
+
+  function handleOpenChange(nextOpen: boolean) {
+    if (!nextOpen) {
+      setFormError(null);
+      setShowRawOcr(false);
+    }
+    onOpenChange(nextOpen);
+  }
 
   const ownerNameById = new Map(members.map((m) => [m.id, m.name]));
   const categoryNameById = new Map(categories.map((c) => [c.id, c.name]));
@@ -114,12 +149,12 @@ export function ItemFormDialog({
       }
 
       onSuccess(result.message);
-      onOpenChange(false);
+      handleOpenChange(false);
     });
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
@@ -131,6 +166,110 @@ export function ItemFormDialog({
         </DialogHeader>
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          {!editingItem && ocrDraft ? (
+            <div className="space-y-2.5 rounded-xl border border-blue-200/80 bg-blue-50/70 p-3 text-xs text-slate-700">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 font-medium text-slate-900">
+                  <ScanTextIcon className="size-3.5 text-primary" />
+                  <span>Pre-filled from OCR — verify before saving</span>
+                </div>
+                {typeof ocrDraft.confidence === "number" &&
+                ocrDraft.confidence > 0 ? (
+                  <Badge
+                    variant="outline"
+                    className="rounded-full border-blue-200 bg-white px-2 py-0 text-[11px] font-medium text-slate-700"
+                  >
+                    {ocrDraft.confidence}% confidence
+                  </Badge>
+                ) : null}
+              </div>
+
+              {ocrDraft.warnings.length > 0 ? (
+                <ul className="list-disc space-y-0.5 pl-4 text-amber-800">
+                  {ocrDraft.warnings.map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+              ) : null}
+
+              {ocrDraft.alternateExpiryDates.length > 0 ? (
+                <div className="space-y-1.5">
+                  <p className="font-medium text-slate-700">
+                    Detected dates (tap to use as expiry):
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ocrDraft.expiryDate ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          form.setValue("expiryDate", ocrDraft.expiryDate!, {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          })
+                        }
+                        className={cn(
+                          "rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition",
+                          watchedExpiryDate === ocrDraft.expiryDate
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                        )}
+                      >
+                        Primary: {ocrDraft.expiryDate}
+                      </button>
+                    ) : null}
+                    {ocrDraft.alternateExpiryDates.map((alt) => (
+                      <button
+                        key={`${alt.label}-${alt.date}`}
+                        type="button"
+                        onClick={() =>
+                          form.setValue("expiryDate", alt.date, {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          })
+                        }
+                        className={cn(
+                          "rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition",
+                          watchedExpiryDate === alt.date
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                        )}
+                      >
+                        {alt.label}: {alt.date}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {ocrDraft.rawText ? (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setShowRawOcr((prev) => !prev)}
+                    className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900"
+                  >
+                    {showRawOcr ? (
+                      <>
+                        <ChevronUpIcon className="size-3.5" />
+                        Hide raw OCR text
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDownIcon className="size-3.5" />
+                        Show raw OCR text
+                      </>
+                    )}
+                  </button>
+                  {showRawOcr ? (
+                    <pre className="mt-1.5 max-h-32 overflow-auto rounded-lg border border-slate-200 bg-white p-2 font-mono text-[11px] whitespace-pre-wrap text-slate-600">
+                      {ocrDraft.rawText}
+                    </pre>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
           {formError ? (
             <Alert variant="destructive">
               <AlertDescription>{formError}</AlertDescription>
@@ -353,7 +492,7 @@ export function ItemFormDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              onClick={() => handleOpenChange(false)}
             >
               Cancel
             </Button>

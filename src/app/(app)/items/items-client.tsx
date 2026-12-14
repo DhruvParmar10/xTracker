@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
+  CameraIcon,
   PencilIcon,
   PlusIcon,
   RefreshCwIcon,
@@ -38,7 +39,9 @@ import {
 import { ExpiryBadge } from "@/components/items/expiry-badge";
 import { ItemFormDialog } from "@/components/items/item-form-dialog";
 import { RenewItemDialog } from "@/components/items/renew-item-dialog";
+import { ScanDocumentDialog } from "@/components/items/scan-document-dialog";
 import { getCategoryVisual } from "@/lib/items/category-visuals";
+import type { OcrExtractedFields } from "@/lib/ocr";
 import type {
   CategoryOption,
   ItemListRecord,
@@ -70,7 +73,9 @@ export function ItemsClient({
   const [searchQuery, setSearchQuery] = useState("");
 
   const [formOpen, setFormOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ItemListRecord | null>(null);
+  const [ocrDraft, setOcrDraft] = useState<OcrExtractedFields | null>(null);
   const [renewTarget, setRenewTarget] = useState<ItemListRecord | null>(null);
   const [banner, setBanner] = useState<{
     kind: "success" | "error";
@@ -120,11 +125,19 @@ export function ItemsClient({
 
   function openCreate() {
     setEditingItem(null);
+    setOcrDraft(null);
     setFormOpen(true);
   }
 
   function openEdit(item: ItemListRecord) {
     setEditingItem(item);
+    setOcrDraft(null);
+    setFormOpen(true);
+  }
+
+  function handleOcrExtracted(extracted: OcrExtractedFields) {
+    setEditingItem(null);
+    setOcrDraft(extracted);
     setFormOpen(true);
   }
 
@@ -149,10 +162,21 @@ export function ItemsClient({
         <p className="text-sm text-slate-600">
           Filter, edit, archive, and renew tracked household items.
         </p>
-        <Button onClick={openCreate} className="rounded-full px-4 shadow-sm">
-          <PlusIcon />
-          Add item
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setScanOpen(true)}
+            className="rounded-full border-slate-200/90 bg-white px-4 shadow-xs hover:bg-slate-50"
+          >
+            <CameraIcon />
+            Scan
+          </Button>
+          <Button onClick={openCreate} className="rounded-full px-4 shadow-sm">
+            <PlusIcon />
+            Add item
+          </Button>
+        </div>
       </div>
 
       {banner ? (
@@ -429,10 +453,25 @@ export function ItemsClient({
         </CardContent>
       </Card>
 
+      <ScanDocumentDialog
+        open={scanOpen}
+        onOpenChange={setScanOpen}
+        members={members}
+        categories={categories}
+        defaultOwnerMemberId={currentMemberId}
+        onExtracted={handleOcrExtracted}
+      />
+
       <ItemFormDialog
         open={formOpen}
-        onOpenChange={setFormOpen}
+        onOpenChange={(nextOpen) => {
+          setFormOpen(nextOpen);
+          if (!nextOpen) {
+            setOcrDraft(null);
+          }
+        }}
         editingItem={editingItem}
+        ocrDraft={ocrDraft}
         members={members}
         categories={categories}
         defaultOwnerMemberId={currentMemberId}
