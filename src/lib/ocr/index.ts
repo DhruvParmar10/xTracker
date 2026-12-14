@@ -1,5 +1,6 @@
 import { parseDrivingLicenceOcr } from "./driving-licence";
 import { parseGenericDocumentOcr } from "./generic";
+import { parsePassportOcr } from "./passport";
 import type {
   OcrDocumentType,
   OcrExtractedFields,
@@ -16,6 +17,14 @@ export const OCR_PARSERS: Record<OcrDocumentType, OcrParserDefinition> = {
     categoryHint: "Driving licence",
     parse: parseDrivingLicenceOcr,
   },
+  passport: {
+    type: "passport",
+    label: "Passport",
+    description:
+      "Reads the passport bio page & MRZ for issue/expiry dates, holder name, and last 4 of passport number.",
+    categoryHint: "Passport",
+    parse: parsePassportOcr,
+  },
   generic: {
     type: "generic",
     label: "Other document (generic)",
@@ -28,6 +37,7 @@ export const OCR_PARSERS: Record<OcrDocumentType, OcrParserDefinition> = {
 
 export const OCR_DOCUMENT_TYPE_OPTIONS: OcrParserDefinition[] = [
   OCR_PARSERS.driving_licence,
+  OCR_PARSERS.passport,
   OCR_PARSERS.generic,
 ];
 

@@ -349,16 +349,16 @@ export function ScanDocumentDialog({
               value={documentType}
               disabled={isScanning || activeCameraSide !== null}
               onValueChange={(val) => {
-                if (val === "driving_licence" || val === "generic") {
-                  setDocumentType(val);
+                if (val && val in OCR_PARSERS) {
+                  setDocumentType(val as OcrDocumentType);
                 }
               }}
             >
               <SelectTrigger id="ocr-document-type" className="w-full">
                 <SelectValue>
                   {(val) =>
-                    val === "generic"
-                      ? OCR_PARSERS.generic.label
+                    val && String(val) in OCR_PARSERS
+                      ? OCR_PARSERS[String(val) as OcrDocumentType].label
                       : OCR_PARSERS.driving_licence.label
                   }
                 </SelectValue>

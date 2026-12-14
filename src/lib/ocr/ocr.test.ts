@@ -193,3 +193,92 @@ describe("parseOcrText (generic)", () => {
     expect(parsed.idLast4).toBe("8812");
   });
 });
+
+describe("parseOcrText (passport)", () => {
+  it("extracts Indian passport bio page + ICAO MRZ fields, excludes DOB, and matches member & Passport category", () => {
+    const sample = [
+      "REPUBLIC OF INDIA",
+      "Passport No: Z4821930",
+      "Surname",
+      "PARMAR",
+      "Given Name(s)",
+      "DHRUV",
+      "Date of Birth: 18/07/1995",
+      "Date of Issue: 12/08/2024   Date of Expiry: 11/08/2034",
+      "P<INDPARMAR<<DHRUV<<<<<<<<<<<<<<<<<<<<<<<<<<",
+      "Z4821930<5IND9507184M3408112<<<<<<<<<<<<<<<06",
+    ].join("\n");
+
+    const parsed = parseOcrText("passport", sample, BASE_CONTEXT);
+
+    expect(parsed.categoryId).toBe("c-passport");
+    expect(parsed.matchedMemberId).toBe("m-dhruv");
+    expect(parsed.title).toBe("Dhruv Parmar's Passport");
+    expect(parsed.issueDate).toBe("2024-08-12");
+    expect(parsed.expiryDate).toBe("2034-08-11");
+    expect(parsed.idLast4).toBe("1930");
+    expect(parsed.alternateExpiryDates).toEqual([]);
+    expect(parsed.warnings).toEqual([]);
+  });
+
+  it("parses MRZ even with extra spaces and O/0 digit confusions", () => {
+    const sample = [
+      "P<IND PARMAR<<RIYA<<<<<<<<<<<<<<<<<<<<<<<",
+      "U9145520<1 IND 9811092 F 35O1148 <<<<<<<<<<<<<<02",
+    ].join("\n");
+
+    const parsed = parseOcrText("passport", sample, BASE_CONTEXT);
+
+    expect(parsed.categoryId).toBe("c-passport");
+    expect(parsed.matchedMemberId).toBe("m-riya");
+    expect(parsed.title).toBe("Riya Parmar's Passport");
+    expect(parsed.expiryDate).toBe("2035-01-14");
+    expect(parsed.idLast4).toBe("5520");
+  });
+
+  it("handles VIZ-only passports with columnar headers and ignores guardian names", () => {
+    const sample = [
+      "Passport No. K1238844",
+      "Name: AMIT PATEL",
+      "Father's Name: SURESH PATEL",
+      "Date of Birth",
+      "21/05/1990",
+      "Date of Issue    Date of Expiry",
+      "05/03/2023       04/03/2033",
+    ].join("\n");
+
+    const parsed = parseOcrText("passport", sample, BASE_CONTEXT);
+
+    expect(parsed.matchedMemberId).toBe("m-amit");
+    expect(parsed.title).toBe("Amit Patel's Passport");
+    expect(parsed.issueDate).toBe("2023-03-05");
+    expect(parsed.expiryDate).toBe("2033-03-04");
+    expect(parsed.idLast4).toBe("8844");
+  });
+
+  it("surfaces visual expiry as an alternate chip if it differs from MRZ expiry", () => {
+    const sample = [
+      "Date of Expiry: 11/08/2035",
+      "P<INDPARMAR<<DHRUV<<<<<<<<<<<<<<<<<<<<<<<<<<",
+      "Z4821930<5IND9507184M3408112<<<<<<<<<<<<<<<06",
+    ].join("\n");
+
+    const parsed = parseOcrText("passport", sample, BASE_CONTEXT);
+
+    expect(parsed.expiryDate).toBe("2034-08-11");
+    expect(parsed.alternateExpiryDates).toEqual([
+      { date: "2035-08-11", label: "Visual expiry" },
+    ]);
+  });
+
+  it("warns when passport expiry or number cannot be detected", () => {
+    const parsed = parseOcrText("passport", "Unreadable page", {
+      ...BASE_CONTEXT,
+      confidence: 42,
+    });
+
+    expect(parsed.expiryDate).toBeNull();
+    expect(parsed.idLast4).toBeNull();
+    expect(parsed.warnings).toHaveLength(3);
+  });
+});

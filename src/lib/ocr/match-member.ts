@@ -120,6 +120,12 @@ export function matchCategoryByHint(
     );
   }
 
+  if (/passport/i.test(normalizedHint)) {
+    return (
+      categories.find((category) => /passport/i.test(category.name)) ?? null
+    );
+  }
+
   return null;
 }
 
