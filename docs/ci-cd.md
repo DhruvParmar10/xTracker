@@ -13,8 +13,9 @@ No GitHub Actions Vercel secrets (`VERCEL_TOKEN`, etc.) are needed.
 
 ### 1. Set the Production Branch in Vercel
 
-1. Open your project in **Vercel Dashboard -> Settings -> Git**.
-2. Under **Production Branch**, change `main` to **`production`** and save.
+1. Open your project in **Vercel Dashboard -> Settings -> Environments**.
+2. Open **Production** -> **Branch Tracking**.
+3. Change the tracked branch from `main` to **`production`** and click **Save**.
 
 ### 2. Configure Production Environment Variables in Vercel
 
