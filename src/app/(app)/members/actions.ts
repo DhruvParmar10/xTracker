@@ -3,7 +3,7 @@
 import { eq, sql } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { z } from "zod";
-import { getDb, members } from "@/db";
+import { getDb, items, members } from "@/db";
 import { requireAdminOrThrow } from "@/lib/auth";
 import { HOUSEHOLD_CACHE_TAGS } from "@/lib/cache-tags";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -202,4 +202,104 @@ export async function sendMemberInviteAction(
     ok: true,
     message: `${member.email} is ready to sign in with Google.`,
   };
+}
+
+async function deleteSupabaseAuthUser(
+  authUserId: string
+): Promise<string | null> {
+  try {
+    const supabaseAdmin = createSupabaseAdminClient();
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(authUserId);
+    if (error && !error.message.toLowerCase().includes("not found")) {
+      return error.message;
+    }
+    return null;
+  } catch (error) {
+    return error instanceof Error
+      ? error.message
+      : "Failed to remove Supabase auth user";
+  }
+}
+
+export async function deleteMemberAction(
+  memberId: string
+): Promise<ActionResult> {
+  const currentAdmin = await requireAdminOrThrow();
+
+  if (!z.uuid().safeParse(memberId).success) {
+    return { ok: false, error: "Invalid member id." };
+  }
+
+  if (memberId === currentAdmin.id) {
+    return {
+      ok: false,
+      error: "You cannot delete your own account while signed in.",
+    };
+  }
+
+  const db = getDb();
+  const [member] = await db
+    .select({
+      id: members.id,
+      name: members.name,
+      authUserId: members.authUserId,
+    })
+    .from(members)
+    .where(eq(members.id, memberId))
+    .limit(1);
+
+  if (!member) {
+    return { ok: false, error: "Member not found." };
+  }
+
+  const [owned] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(items)
+    .where(eq(items.ownerMemberId, memberId));
+
+  const ownedCount = owned?.count ?? 0;
+  if (ownedCount > 0) {
+    return {
+      ok: false,
+      error: `Cannot delete ${member.name} because they own ${ownedCount} item${ownedCount === 1 ? "" : "s"}. Reassign or delete those items first.`,
+    };
+  }
+
+  try {
+    const [deleted] = await db
+      .delete(members)
+      .where(eq(members.id, memberId))
+      .returning({ id: members.id });
+
+    if (!deleted) {
+      return { ok: false, error: "Member not found." };
+    }
+  } catch (error) {
+    const pgCode =
+      typeof error === "object" && error !== null && "code" in error
+        ? String((error as { code?: unknown }).code)
+        : null;
+    if (pgCode === "23503") {
+      return {
+        ok: false,
+        error: `Cannot delete ${member.name} because they still own items. Reassign or delete those items first.`,
+      };
+    }
+    throw error;
+  }
+
+  updateTag(HOUSEHOLD_CACHE_TAGS.members);
+  updateTag(HOUSEHOLD_CACHE_TAGS.items);
+
+  if (member.authUserId) {
+    const authError = await deleteSupabaseAuthUser(member.authUserId);
+    if (authError) {
+      return {
+        ok: true,
+        message: `Deleted "${member.name}", but Supabase auth cleanup failed (${authError}).`,
+      };
+    }
+  }
+
+  return { ok: true, message: `Deleted "${member.name}".` };
 }

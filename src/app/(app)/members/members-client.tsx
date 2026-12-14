@@ -2,7 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { MailIcon, PencilIcon, PlusIcon, UserPlusIcon } from "lucide-react";
+import {
+  MailIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+  UserPlusIcon,
+} from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -50,6 +56,7 @@ import {
 } from "@/lib/validations/member";
 import {
   createMemberAction,
+  deleteMemberAction,
   sendMemberInviteAction,
   updateMemberAction,
 } from "./actions";
@@ -65,6 +72,8 @@ export function MembersClient({
 }: MembersClientProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Member | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [banner, setBanner] = useState<{
     kind: "success" | "error";
     text: string;
@@ -137,6 +146,21 @@ export function MembersClient({
         setBanner({ kind: "error", text: result.error });
         return;
       }
+      setBanner({ kind: "success", text: result.message });
+    });
+  }
+
+  function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleteError(null);
+    setBanner(null);
+    startTransition(async () => {
+      const result = await deleteMemberAction(deleteTarget.id);
+      if (!result.ok) {
+        setDeleteError(result.error);
+        return;
+      }
+      setDeleteTarget(null);
       setBanner({ kind: "success", text: result.message });
     });
   }
@@ -305,6 +329,27 @@ export function MembersClient({
                               <PencilIcon />
                               Edit
                             </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              disabled={
+                                isPending || member.id === currentMemberId
+                              }
+                              title={
+                                member.id === currentMemberId
+                                  ? "You cannot delete your own account while signed in"
+                                  : undefined
+                              }
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(member);
+                              }}
+                              className="rounded-full text-slate-600 hover:text-red-700 disabled:opacity-40"
+                            >
+                              <Trash2Icon className="text-destructive" />
+                              Delete
+                            </Button>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -466,6 +511,59 @@ export function MembersClient({
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !isPending) {
+            setDeleteTarget(null);
+            setDeleteError(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete member</DialogTitle>
+            <DialogDescription>
+              Permanently remove{" "}
+              <span className="font-medium text-slate-900">
+                {deleteTarget?.name}
+              </span>{" "}
+              from the household? They will be removed from item watchers and
+              lose sign-in access. Members who still own items cannot be deleted
+              until their items are reassigned or deleted.
+            </DialogDescription>
+          </DialogHeader>
+
+          {deleteError ? (
+            <Alert variant="destructive">
+              <AlertDescription>{deleteError}</AlertDescription>
+            </Alert>
+          ) : null}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isPending}
+              onClick={() => {
+                setDeleteTarget(null);
+                setDeleteError(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={isPending}
+              onClick={handleConfirmDelete}
+            >
+              {isPending ? "Deleting…" : "Delete member"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

@@ -9,6 +9,7 @@ import {
   PlusIcon,
   RefreshCwIcon,
   SearchIcon,
+  Trash2Icon,
   XIcon,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -21,6 +22,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -48,7 +57,7 @@ import type {
   MemberOption,
 } from "@/lib/items/queries";
 import { cn } from "cn";
-import { setItemStatusAction } from "./actions";
+import { deleteItemAction, setItemStatusAction } from "./actions";
 
 type ItemsClientProps = {
   items: ItemListRecord[];
@@ -77,6 +86,8 @@ export function ItemsClient({
   const [editingItem, setEditingItem] = useState<ItemListRecord | null>(null);
   const [ocrDraft, setOcrDraft] = useState<OcrExtractedFields | null>(null);
   const [renewTarget, setRenewTarget] = useState<ItemListRecord | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ItemListRecord | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [banner, setBanner] = useState<{
     kind: "success" | "error";
     text: string;
@@ -152,6 +163,21 @@ export function ItemsClient({
         setBanner({ kind: "error", text: result.error });
         return;
       }
+      setBanner({ kind: "success", text: result.message });
+    });
+  }
+
+  function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleteError(null);
+    setBanner(null);
+    startTransition(async () => {
+      const result = await deleteItemAction(deleteTarget.id);
+      if (!result.ok) {
+        setDeleteError(result.error);
+        return;
+      }
+      setDeleteTarget(null);
       setBanner({ kind: "success", text: result.message });
     });
   }
@@ -441,6 +467,20 @@ export function ItemsClient({
                                 </>
                               )}
                             </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              disabled={isPending}
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(item);
+                              }}
+                              className="rounded-full text-slate-600 hover:text-red-700"
+                            >
+                              <Trash2Icon className="text-destructive" />
+                              Delete
+                            </Button>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -485,6 +525,58 @@ export function ItemsClient({
         }}
         onSuccess={(message) => setBanner({ kind: "success", text: message })}
       />
+
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !isPending) {
+            setDeleteTarget(null);
+            setDeleteError(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete item</DialogTitle>
+            <DialogDescription>
+              Permanently delete{" "}
+              <span className="font-medium text-slate-900">
+                {deleteTarget?.title}
+              </span>
+              ? This also removes its renewal history and notification logs.
+              Consider archiving if you only want to hide it.
+            </DialogDescription>
+          </DialogHeader>
+
+          {deleteError ? (
+            <Alert variant="destructive">
+              <AlertDescription>{deleteError}</AlertDescription>
+            </Alert>
+          ) : null}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isPending}
+              onClick={() => {
+                setDeleteTarget(null);
+                setDeleteError(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={isPending}
+              onClick={handleConfirmDelete}
+            >
+              {isPending ? "Deleting…" : "Delete item"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

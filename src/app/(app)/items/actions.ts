@@ -222,3 +222,26 @@ export async function renewItemAction(
 
   return outcome;
 }
+
+export async function deleteItemAction(
+  itemId: string
+): Promise<ItemActionResult> {
+  await requireMemberOrThrow();
+
+  if (!z.uuid().safeParse(itemId).success) {
+    return { ok: false, error: "Invalid item id." };
+  }
+
+  const db = getDb();
+  const [deleted] = await db
+    .delete(items)
+    .where(eq(items.id, itemId))
+    .returning({ title: items.title });
+
+  if (!deleted) {
+    return { ok: false, error: "Item not found." };
+  }
+
+  revalidateItemViews();
+  return { ok: true, message: `Deleted "${deleted.title}".` };
+}
