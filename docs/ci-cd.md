@@ -1,72 +1,54 @@
 # CI/CD and Production Deployment Guide
 
-This repository separates everyday development (`main`) from production releases (`production`). Only pushes to the `production` branch deploy to Vercel Production.
+This repository separates everyday development (`main`) from production releases (`production`) using **GitHub Actions for CI** and **Vercel's native Git integration for CD**.
 
-## Branch Workflow
+## How It Works
 
-- **`main`**: Active development branch. Pushes and pull requests trigger [ci.yml](../.github/workflows/ci.yml) (`format:check`, `lint`, `typecheck`, `test`, `build`) without deploying.
-- **`production`**: Deploy-only branch. Every push triggers [deploy-production.yml](../.github/workflows/deploy-production.yml), which re-runs verification and deploys directly to Vercel Production.
-- Automatic Vercel Git webhook deploys are disabled via `"git": { "deploymentEnabled": false }` in [vercel.json](../vercel.json) so non-production branches never create stray preview deployments and `production` never double-deploys.
+- **`main` (development)**: Pushes and pull requests run [ci.yml](../.github/workflows/ci.yml) (`format:check`, `lint`, `typecheck`, `test`, `build`). Vercel **skips** deployments on `main` and all other branches (`"*": false` in [vercel.json](../vercel.json)).
+- **`production` (deploy-only)**: Pushing or merging into `production` passes CI and triggers **Vercel's built-in automatic deployment** (`"production": true` in [vercel.json](../vercel.json)).
 
-## One-Time Setup
+No GitHub Actions Vercel secrets (`VERCEL_TOKEN`, etc.) are needed.
 
-### 1. Create and Link the Vercel Project
+## One-Time Vercel & Supabase Setup
 
-Run once from the repo root:
+### 1. Set the Production Branch in Vercel
 
-```bash
-npx vercel login
-npx vercel link
-```
+1. Open your project in **Vercel Dashboard -> Settings -> Git**.
+2. Under **Production Branch**, change `main` to **`production`** and save.
 
-When prompted, link or create the Vercel project for `xTracker`. This generates a git-ignored `.vercel/project.json` containing:
+### 2. Configure Production Environment Variables in Vercel
 
-- `orgId` -> use as `VERCEL_ORG_ID`
-- `projectId` -> use as `VERCEL_PROJECT_ID`
+Under **Vercel Dashboard -> Settings -> Environment Variables** (for **Production**), add the variables from [`.env.example`](../.env.example):
 
-### 2. Add GitHub Actions Secrets
-
-In your GitHub repository, open **Settings -> Secrets and variables -> Actions** (or scope them to a `production` GitHub Environment for manual approval gates) and add:
-
-- `VERCEL_TOKEN` — generated under Vercel **Account Settings -> Tokens**
-- `VERCEL_ORG_ID` — `orgId` from `.vercel/project.json`
-- `VERCEL_PROJECT_ID` — `projectId` from `.vercel/project.json`
-
-### 3. Configure Vercel Production Environment Variables
-
-In the Vercel project (**Settings -> Environment Variables** for **Production**), configure the variables from [`.env.example`](../.env.example):
-
-- `DATABASE_URL` (use the Supabase transaction/session pooler URL)
+- `DATABASE_URL` (Supabase pooled connection string)
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (and/or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`)
 - `SUPABASE_SERVICE_ROLE_KEY`
-- `CRON_SECRET` (random secret string; Vercel sends it automatically to `/api/cron/reminders`)
+- `CRON_SECRET` (used by Vercel Cron for `/api/cron/reminders`)
 - `RESEND_API_KEY`
 - `EMAIL_FROM`
 - `APP_TIMEZONE=Asia/Kolkata`
-- `DRY_RUN_NOTIFICATIONS=false` (once you are ready for live emails; keep `true` while smoke-testing)
+- `DRY_RUN_NOTIFICATIONS=false` (once ready for real emails)
 
-### 4. Update Supabase & Google OAuth URLs
+### 3. Update Supabase Auth URLs
 
-Once Vercel assigns your production URL (for example `https://xtracker.vercel.app`):
+In **Supabase Dashboard -> Authentication -> URL Configuration**:
 
-1. **Supabase Auth -> URL Configuration**:
-   - Set **Site URL** to your production URL (or add both local and production under **Redirect URLs**).
-   - Add `https://<your-vercel-domain>/auth/callback` to **Redirect URLs**.
-2. **Google Cloud OAuth Client**:
-   - Keep `https://<your-supabase-ref>.supabase.co/auth/v1/callback` in **Authorised redirect URIs**.
+- Set **Site URL** to `https://<your-vercel-domain>`
+- Add these to **Redirect URLs**:
+  - `https://<your-vercel-domain>/auth/callback`
+  - `https://<your-vercel-domain>/**`
+  - `http://localhost:3000/auth/callback`
 
-### 5. Protect the `production` Branch on GitHub (Recommended)
+### 4. Protect `production` on GitHub (Recommended)
 
-Under **Settings -> Branches -> Add branch protection rule** for `production`:
+In **GitHub Repository Settings -> Branches -> Add branch protection rule** for `production`:
 
-- Require a pull request before merging (promote from `main` -> `production`).
-- Require status checks to pass (`CI / check`).
-- Restrict direct pushes and disable force-pushes.
+- Require a pull request before merging (`main` -> `production`).
+- Require status check `CI / check` to pass before merging.
+- Disable force-pushes.
 
-## Releasing to Production
-
-When `main` is verified and ready to ship:
+## Promoting a Release
 
 ```bash
 git checkout production
@@ -74,5 +56,3 @@ git merge --ff-only main
 git push origin production
 git checkout main
 ```
-
-Or open a Pull Request on GitHub from `main` into `production`.
