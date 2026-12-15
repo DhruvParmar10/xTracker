@@ -1,6 +1,7 @@
 import type { CategoryOption, MemberOption } from "@/lib/items/queries";
 
-export type OcrDocumentType = "driving_licence" | "passport" | "generic";
+export type OcrDocumentType =
+  "driving_licence" | "passport" | "payment_card" | "generic";
 
 export type OcrAlternateDate = {
   date: string;

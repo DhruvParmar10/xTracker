@@ -126,6 +126,18 @@ export function matchCategoryByHint(
     );
   }
 
+  if (/card|credit|debit/i.test(normalizedHint)) {
+    return (
+      categories.find((category) =>
+        /\b(?:credit|debit|payment|bank)?\s*cards?\b/i.test(category.name)
+      ) ??
+      categories.find(
+        (category) => category.name.trim().toLowerCase() === "other"
+      ) ??
+      null
+    );
+  }
+
   return null;
 }
 

@@ -1,6 +1,7 @@
 import { parseDrivingLicenceOcr } from "./driving-licence";
 import { parseGenericDocumentOcr } from "./generic";
 import { parsePassportOcr } from "./passport";
+import { parsePaymentCardOcr } from "./payment-card";
 import type {
   OcrDocumentType,
   OcrExtractedFields,
@@ -25,6 +26,14 @@ export const OCR_PARSERS: Record<OcrDocumentType, OcrParserDefinition> = {
     categoryHint: "Passport",
     parse: parsePassportOcr,
   },
+  payment_card: {
+    type: "payment_card",
+    label: "Credit / Debit card",
+    description:
+      "Reads card expiry (MM/YY), holder name, and last 4 digits (front and/or back). Full card numbers are masked and never stored.",
+    categoryHint: "Card",
+    parse: parsePaymentCardOcr,
+  },
   generic: {
     type: "generic",
     label: "Other document (generic)",
@@ -38,6 +47,7 @@ export const OCR_PARSERS: Record<OcrDocumentType, OcrParserDefinition> = {
 export const OCR_DOCUMENT_TYPE_OPTIONS: OcrParserDefinition[] = [
   OCR_PARSERS.driving_licence,
   OCR_PARSERS.passport,
+  OCR_PARSERS.payment_card,
   OCR_PARSERS.generic,
 ];
 

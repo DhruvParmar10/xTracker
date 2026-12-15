@@ -282,3 +282,83 @@ describe("parseOcrText (passport)", () => {
     expect(parsed.warnings).toHaveLength(3);
   });
 });
+
+describe("parseOcrText (payment_card)", () => {
+  it("extracts HDFC Visa credit card MM/YY dates, masks full PAN in rawText, and matches member", () => {
+    const sample = [
+      "HDFC BANK",
+      "Regalia Gold Credit",
+      "4532 8910 2345 4242",
+      "VALID FROM 08/24   VALID THRU 08/29",
+      "DHRUV PARMAR",
+      "VISA",
+    ].join("\n");
+
+    const parsed = parseOcrText("payment_card", sample, BASE_CONTEXT);
+
+    expect(parsed.categoryId).toBe("c-other");
+    expect(parsed.matchedMemberId).toBe("m-dhruv");
+    expect(parsed.title).toBe("Dhruv Parmar's HDFC Visa Credit card");
+    expect(parsed.issueDate).toBe("2024-08-01");
+    expect(parsed.expiryDate).toBe("2029-08-31");
+    expect(parsed.idLast4).toBe("4242");
+    expect(parsed.rawText).not.toContain("4532 8910 2345 4242");
+    expect(parsed.rawText).toContain("•••• •••• •••• 4242");
+    expect(parsed.warnings).toEqual([]);
+  });
+
+  it("handles leap-year February MM/YY expiry and prefers custom Card category when configured", () => {
+    const categoriesWithCard: CategoryOption[] = [
+      ...CATEGORIES,
+      { id: "c-card", name: "Credit cards", defaultOffsets: [30, 15, 7, 1] },
+    ];
+    const sample = [
+      "ICICI BANK DEBIT",
+      "XXXX XXXX XXXX 9876",
+      "VALID THRU 02/28",
+      "RIYA PARMAR",
+      "RuPay",
+    ].join("\n");
+
+    const parsed = parseOcrText("payment_card", sample, {
+      ...BASE_CONTEXT,
+      categories: categoriesWithCard,
+    });
+
+    expect(parsed.categoryId).toBe("c-card");
+    expect(parsed.matchedMemberId).toBe("m-riya");
+    expect(parsed.title).toBe("Riya Parmar's ICICI RuPay Debit card");
+    expect(parsed.expiryDate).toBe("2028-02-29");
+    expect(parsed.idLast4).toBe("9876");
+  });
+
+  it("handles 15-digit Amex cards and excludes Member Since", () => {
+    const sample = [
+      "AMERICAN EXPRESS",
+      "3782 822463 10005",
+      "MEMBER SINCE 19",
+      "VALID THRU 02/29",
+      "AMIT PATEL",
+    ].join("\n");
+
+    const parsed = parseOcrText("payment_card", sample, BASE_CONTEXT);
+
+    expect(parsed.matchedMemberId).toBe("m-amit");
+    expect(parsed.title).toBe("Amit Patel's Amex Card");
+    expect(parsed.expiryDate).toBe("2029-02-28");
+    expect(parsed.idLast4).toBe("0005");
+    expect(parsed.rawText).not.toContain("3782 822463 10005");
+    expect(parsed.rawText).toContain("•••• •••••• •0005");
+  });
+
+  it("warns when card expiry or last 4 cannot be detected", () => {
+    const parsed = parseOcrText("payment_card", "Shiny hologram", {
+      ...BASE_CONTEXT,
+      confidence: 38,
+    });
+
+    expect(parsed.expiryDate).toBeNull();
+    expect(parsed.idLast4).toBeNull();
+    expect(parsed.warnings).toHaveLength(3);
+  });
+});
