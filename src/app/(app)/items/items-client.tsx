@@ -361,7 +361,10 @@ export function ItemsClient({
                             <div className="space-y-0.5">
                               <div className="flex flex-wrap items-center gap-2 font-medium text-slate-950">
                                 <span>{item.title}</span>
-                                {item.idLast4 ? (
+                                {item.idLast4 &&
+                                !item.title
+                                  .toLowerCase()
+                                  .includes(item.idLast4.toLowerCase()) ? (
                                   <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
                                     ••{item.idLast4}
                                   </span>

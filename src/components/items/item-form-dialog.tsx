@@ -2,7 +2,12 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ChevronDownIcon, ChevronUpIcon, ScanTextIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  ChevronUpIcon,
+  ScanTextIcon,
+  SparklesIcon,
+} from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +38,7 @@ import type {
   MemberOption,
 } from "@/lib/items/queries";
 import { formatDisplayDate } from "@/lib/dates";
+import { buildItemTitle } from "@/lib/items/title";
 import { itemFormSchema, type ItemFormValues } from "@/lib/validations/item";
 import type { OcrExtractedFields } from "@/lib/ocr";
 import { cn } from "cn";
@@ -116,9 +122,15 @@ export function ItemFormDialog({
     defaultValues: buildDefaults(editingItem, defaultOwnerMemberId, ocrDraft),
   });
 
-  const watchedExpiryDate = useWatch({
+  const [
+    watchedExpiryDate,
+    watchedOwnerId,
+    watchedCategoryId,
+    watchedIdLast4,
+    watchedTitle,
+  ] = useWatch({
     control: form.control,
-    name: "expiryDate",
+    name: ["expiryDate", "ownerMemberId", "categoryId", "idLast4", "title"],
   });
 
   useEffect(() => {
@@ -137,6 +149,17 @@ export function ItemFormDialog({
 
   const ownerNameById = new Map(members.map((m) => [m.id, m.name]));
   const categoryNameById = new Map(categories.map((c) => [c.id, c.name]));
+
+  const suggestedTitle = buildItemTitle({
+    ownerName: watchedOwnerId
+      ? (ownerNameById.get(watchedOwnerId) ?? null)
+      : null,
+    typeLabel:
+      typeof watchedCategoryId === "string" && watchedCategoryId
+        ? (categoryNameById.get(watchedCategoryId) ?? null)
+        : null,
+    idLast4: typeof watchedIdLast4 === "string" ? watchedIdLast4 : null,
+  });
 
   function onSubmit(values: ItemFormValues) {
     setFormError(null);
@@ -279,10 +302,27 @@ export function ItemFormDialog({
           ) : null}
 
           <div className="space-y-1.5">
-            <Label htmlFor="item-title">Title</Label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label htmlFor="item-title">Title</Label>
+              {suggestedTitle && suggestedTitle !== watchedTitle ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    form.setValue("title", suggestedTitle, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
+                  className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 transition hover:border-primary/40 hover:bg-blue-50/70 hover:text-primary"
+                >
+                  <SparklesIcon className="size-3 shrink-0 text-primary" />
+                  <span className="truncate">Use: {suggestedTitle}</span>
+                </button>
+              ) : null}
+            </div>
             <Input
               id="item-title"
-              placeholder="e.g. Car Comprehensive Insurance"
+              placeholder="e.g. Dhruv · Driving licence · ••5821"
               {...form.register("title")}
             />
             {form.formState.errors.title ? (

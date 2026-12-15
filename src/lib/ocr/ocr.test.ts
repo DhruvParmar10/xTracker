@@ -72,7 +72,7 @@ describe("parseOcrText (driving_licence)", () => {
 
     expect(parsed.categoryId).toBe("c-dl");
     expect(parsed.matchedMemberId).toBe("m-dhruv");
-    expect(parsed.title).toBe("Dhruv Parmar's Driving licence");
+    expect(parsed.title).toBe("Dhruv Parmar · Driving licence · ••5821");
     expect(parsed.issueDate).toBe("2019-04-12");
     expect(parsed.expiryDate).toBe("2039-04-11");
     expect(parsed.idLast4).toBe("5821");
@@ -97,7 +97,7 @@ describe("parseOcrText (driving_licence)", () => {
     const parsed = parseOcrText("driving_licence", sample, BASE_CONTEXT);
 
     expect(parsed.matchedMemberId).toBe("m-amit");
-    expect(parsed.title).toBe("Amit Patel's Driving licence");
+    expect(parsed.title).toBe("Amit Patel · Driving licence · ••9142");
     expect(parsed.issueDate).toBe("2018-08-03");
     expect(parsed.expiryDate).toBe("2038-08-02");
     expect(parsed.idLast4).toBe("9142");
@@ -145,7 +145,7 @@ describe("parseOcrText (driving_licence)", () => {
     expect(parsed.expiryDate).toBe("2027-09-30");
     expect(parsed.idLast4).toBe("4321");
     expect(parsed.matchedMemberId).toBeNull();
-    expect(parsed.title).toBe("Driving licence");
+    expect(parsed.title).toBe("Driving licence · ••4321");
   });
 
   it("falls back to unlabeled dates while filtering probable DOB", () => {
@@ -187,7 +187,7 @@ describe("parseOcrText (generic)", () => {
     const parsed = parseOcrText("generic", sample, BASE_CONTEXT);
 
     expect(parsed.matchedMemberId).toBe("m-dhruv");
-    expect(parsed.title).toBe("Dhruv Parmar's Document");
+    expect(parsed.title).toBe("Dhruv Parmar · Document · ••8812");
     expect(parsed.issueDate).toBe("2025-04-01");
     expect(parsed.expiryDate).toBe("2026-03-31");
     expect(parsed.idLast4).toBe("8812");
@@ -213,7 +213,7 @@ describe("parseOcrText (passport)", () => {
 
     expect(parsed.categoryId).toBe("c-passport");
     expect(parsed.matchedMemberId).toBe("m-dhruv");
-    expect(parsed.title).toBe("Dhruv Parmar's Passport");
+    expect(parsed.title).toBe("Dhruv Parmar · Passport · ••1930");
     expect(parsed.issueDate).toBe("2024-08-12");
     expect(parsed.expiryDate).toBe("2034-08-11");
     expect(parsed.idLast4).toBe("1930");
@@ -231,7 +231,7 @@ describe("parseOcrText (passport)", () => {
 
     expect(parsed.categoryId).toBe("c-passport");
     expect(parsed.matchedMemberId).toBe("m-riya");
-    expect(parsed.title).toBe("Riya Parmar's Passport");
+    expect(parsed.title).toBe("Riya Parmar · Passport · ••5520");
     expect(parsed.expiryDate).toBe("2035-01-14");
     expect(parsed.idLast4).toBe("5520");
   });
@@ -250,7 +250,7 @@ describe("parseOcrText (passport)", () => {
     const parsed = parseOcrText("passport", sample, BASE_CONTEXT);
 
     expect(parsed.matchedMemberId).toBe("m-amit");
-    expect(parsed.title).toBe("Amit Patel's Passport");
+    expect(parsed.title).toBe("Amit Patel · Passport · ••8844");
     expect(parsed.issueDate).toBe("2023-03-05");
     expect(parsed.expiryDate).toBe("2033-03-04");
     expect(parsed.idLast4).toBe("8844");
@@ -298,7 +298,7 @@ describe("parseOcrText (payment_card)", () => {
 
     expect(parsed.categoryId).toBe("c-other");
     expect(parsed.matchedMemberId).toBe("m-dhruv");
-    expect(parsed.title).toBe("Dhruv Parmar's HDFC Visa Credit card");
+    expect(parsed.title).toBe("Dhruv Parmar · HDFC Visa Credit card · ••4242");
     expect(parsed.issueDate).toBe("2024-08-01");
     expect(parsed.expiryDate).toBe("2029-08-31");
     expect(parsed.idLast4).toBe("4242");
@@ -327,7 +327,7 @@ describe("parseOcrText (payment_card)", () => {
 
     expect(parsed.categoryId).toBe("c-card");
     expect(parsed.matchedMemberId).toBe("m-riya");
-    expect(parsed.title).toBe("Riya Parmar's ICICI RuPay Debit card");
+    expect(parsed.title).toBe("Riya Parmar · ICICI RuPay Debit card · ••9876");
     expect(parsed.expiryDate).toBe("2028-02-29");
     expect(parsed.idLast4).toBe("9876");
   });
@@ -344,7 +344,7 @@ describe("parseOcrText (payment_card)", () => {
     const parsed = parseOcrText("payment_card", sample, BASE_CONTEXT);
 
     expect(parsed.matchedMemberId).toBe("m-amit");
-    expect(parsed.title).toBe("Amit Patel's Amex Card");
+    expect(parsed.title).toBe("Amit Patel · Amex Card · ••0005");
     expect(parsed.expiryDate).toBe("2029-02-28");
     expect(parsed.idLast4).toBe("0005");
     expect(parsed.rawText).not.toContain("3782 822463 10005");

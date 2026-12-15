@@ -1,4 +1,5 @@
 import { isValidIsoDate } from "@/lib/dates";
+import { buildItemTitle } from "@/lib/items/title";
 import { ID_LAST4_REGEX } from "@/lib/validations/item";
 import { extractDatesFromText, type ExtractedDateMatch } from "./dates";
 import {
@@ -466,9 +467,11 @@ export function parsePassportOcr(
   }
 
   const ownerDisplayName = matchedMember?.name ?? holderName;
-  const title = ownerDisplayName
-    ? `${ownerDisplayName}'s Passport`
-    : "Passport";
+  const title = buildItemTitle({
+    ownerName: ownerDisplayName,
+    typeLabel: category?.name ?? "Passport",
+    idLast4,
+  });
 
   const warnings: string[] = [];
   if (!expiryDate) {

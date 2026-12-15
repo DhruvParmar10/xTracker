@@ -1,4 +1,5 @@
 import { isValidIsoDate } from "@/lib/dates";
+import { buildItemTitle } from "@/lib/items/title";
 import { ID_LAST4_REGEX } from "@/lib/validations/item";
 import { extractDatesFromText } from "./dates";
 import {
@@ -305,10 +306,7 @@ const KNOWN_NETWORKS: Array<{ regex: RegExp; label: string }> = [
   { regex: /\bdiscover\b/i, label: "Discover" },
 ];
 
-function buildCardTitle(
-  rawText: string,
-  ownerDisplayName: string | null
-): string {
+function buildCardDescriptor(rawText: string): string {
   const bank = KNOWN_BANKS.find((b) => b.regex.test(rawText))?.label ?? null;
   const network =
     KNOWN_NETWORKS.find((n) => n.regex.test(rawText))?.label ?? null;
@@ -318,9 +316,7 @@ function buildCardTitle(
       ? "Debit card"
       : "Card";
 
-  const descriptorParts = [bank, network, cardKind].filter(Boolean);
-  const descriptor = descriptorParts.join(" ");
-  return ownerDisplayName ? `${ownerDisplayName}'s ${descriptor}` : descriptor;
+  return [bank, network, cardKind].filter(Boolean).join(" ");
 }
 
 /**
@@ -369,7 +365,11 @@ export function parsePaymentCardOcr(
   }
 
   const ownerDisplayName = matchedMember?.name ?? holderName;
-  const title = buildCardTitle(rawText, ownerDisplayName);
+  const title = buildItemTitle({
+    ownerName: ownerDisplayName,
+    typeLabel: buildCardDescriptor(rawText),
+    idLast4,
+  });
 
   const warnings: string[] = [];
   if (!expiryDate) {

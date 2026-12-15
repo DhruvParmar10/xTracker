@@ -573,7 +573,10 @@ export function DashboardClient({
                               <span className="truncate font-semibold text-slate-950">
                                 {item.title}
                               </span>
-                              {item.idLast4 ? (
+                              {item.idLast4 &&
+                              !item.title
+                                .toLowerCase()
+                                .includes(item.idLast4.toLowerCase()) ? (
                                 <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
                                   ••{item.idLast4}
                                 </span>

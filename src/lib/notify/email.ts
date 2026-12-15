@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import { formatDisplayDate } from "@/lib/dates";
 import { getEmailEnv } from "@/lib/env";
+import { stripIdSuffixForNotification } from "@/lib/items/title";
 
 export type ReminderEmailInput = {
   itemTitle: string;
@@ -40,17 +41,18 @@ export function buildReminderEmail(input: ReminderEmailInput): {
   const categoryLine = input.categoryName
     ? `Category: ${input.categoryName}\n`
     : "";
+  const safeTitle = stripIdSuffixForNotification(input.itemTitle);
   const formattedExpiryDate = formatDisplayDate(input.expiryDate);
 
   if (input.kind === "expired") {
     const overdueDays = Math.abs(input.daysLeft);
     const dayWord = overdueDays === 1 ? "day" : "days";
     return {
-      subject: `[Overdue] ${input.itemTitle} expired ${overdueDays} ${dayWord} ago`,
+      subject: `[Overdue] ${safeTitle} expired ${overdueDays} ${dayWord} ago`,
       text: [
         `Reminder from Family Expiry Tracker`,
         ``,
-        `Item: ${input.itemTitle}`,
+        `Item: ${safeTitle}`,
         `${categoryLine}Owner: ${input.ownerName}`,
         `Expired on: ${formattedExpiryDate} (${overdueDays} ${dayWord} overdue)`,
         ``,
@@ -61,11 +63,11 @@ export function buildReminderEmail(input: ReminderEmailInput): {
 
   if (input.daysLeft === 0) {
     return {
-      subject: `[Due today] ${input.itemTitle} expires today (${formattedExpiryDate})`,
+      subject: `[Due today] ${safeTitle} expires today (${formattedExpiryDate})`,
       text: [
         `Reminder from Family Expiry Tracker`,
         ``,
-        `Item: ${input.itemTitle}`,
+        `Item: ${safeTitle}`,
         `${categoryLine}Owner: ${input.ownerName}`,
         `Expires today: ${formattedExpiryDate}`,
         ``,
@@ -76,11 +78,11 @@ export function buildReminderEmail(input: ReminderEmailInput): {
 
   const dayWord = input.daysLeft === 1 ? "day" : "days";
   return {
-    subject: `[Reminder] ${input.itemTitle} expires in ${input.daysLeft} ${dayWord}`,
+    subject: `[Reminder] ${safeTitle} expires in ${input.daysLeft} ${dayWord}`,
     text: [
       `Reminder from Family Expiry Tracker`,
       ``,
-      `Item: ${input.itemTitle}`,
+      `Item: ${safeTitle}`,
       `${categoryLine}Owner: ${input.ownerName}`,
       `Expires on: ${formattedExpiryDate} (${input.daysLeft} ${dayWord} left)`,
       ``,

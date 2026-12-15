@@ -1,3 +1,4 @@
+import { buildItemTitle } from "@/lib/items/title";
 import { ID_LAST4_REGEX } from "@/lib/validations/item";
 import { extractDatesFromText } from "./dates";
 import { matchMemberByName, toTitleCaseName } from "./match-member";
@@ -100,9 +101,19 @@ export function parseGenericDocumentOcr(
     );
   }
 
+  const ownerDisplayName = matchedMember?.name ?? holderName;
+  const title =
+    ownerDisplayName || idLast4
+      ? buildItemTitle({
+          ownerName: ownerDisplayName,
+          typeLabel: "Document",
+          idLast4,
+        })
+      : "";
+
   return {
     documentType: "generic",
-    title: matchedMember ? `${matchedMember.name}'s Document` : "",
+    title,
     categoryId: null,
     categoryHint: null,
     holderName,

@@ -1,3 +1,4 @@
+import { buildItemTitle } from "@/lib/items/title";
 import { ID_LAST4_REGEX } from "@/lib/validations/item";
 import { extractDatesFromText, type ExtractedDateMatch } from "./dates";
 import {
@@ -443,9 +444,11 @@ export function parseDrivingLicenceOcr(
   }
 
   const ownerDisplayName = matchedMember?.name ?? holderName;
-  const title = ownerDisplayName
-    ? `${ownerDisplayName}'s Driving licence`
-    : "Driving licence";
+  const title = buildItemTitle({
+    ownerName: ownerDisplayName,
+    typeLabel: category?.name ?? "Driving licence",
+    idLast4,
+  });
 
   const warnings: string[] = [];
   if (!expiryDate) {

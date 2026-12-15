@@ -43,6 +43,19 @@ describe("buildReminderEmail", () => {
       "[Overdue] Health Insurance expired 7 days ago"
     );
     expect(overdue.text).toContain("7 days overdue");
+
+    const withSuffix = buildReminderEmail({
+      itemTitle: "Dhruv Parmar · Passport · ••1930",
+      categoryName: "Passport",
+      ownerName: "Dhruv Parmar",
+      expiryDate: "2034-08-11",
+      daysLeft: 15,
+      kind: "upcoming",
+    });
+    expect(withSuffix.subject).toBe(
+      "[Reminder] Dhruv Parmar · Passport expires in 15 days"
+    );
+    expect(withSuffix.text).not.toContain("1930");
   });
 });
 
