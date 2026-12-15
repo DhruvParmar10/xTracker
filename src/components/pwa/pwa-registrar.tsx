@@ -11,6 +11,25 @@ export function PwaRegistrar() {
       return;
     }
 
+    // In local development, unregister any existing SW and clear caches so
+    // non-hashed Turbopack dev chunks never cause SSR/client hydration mismatches.
+    if (process.env.NODE_ENV !== "production") {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((registrations) =>
+          Promise.all(registrations.map((reg) => reg.unregister()))
+        )
+        .catch(() => {});
+
+      if ("caches" in window) {
+        caches
+          .keys()
+          .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+          .catch(() => {});
+      }
+      return;
+    }
+
     navigator.serviceWorker
       .register("/sw.js", {
         scope: "/",

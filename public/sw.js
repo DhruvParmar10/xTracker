@@ -1,5 +1,5 @@
-const SHELL_CACHE = "xtracker-shell-v1";
-const PAGES_CACHE = "xtracker-pages-v1";
+const SHELL_CACHE = "xtracker-shell-v2";
+const PAGES_CACHE = "xtracker-pages-v2";
 const TRACKED_PAGE_PATHS = new Set([
   "/dashboard",
   "/items",
@@ -110,6 +110,10 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  if (url.hostname === "localhost" || url.hostname === "127.0.0.1") {
     return;
   }
 
