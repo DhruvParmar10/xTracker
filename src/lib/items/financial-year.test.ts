@@ -6,6 +6,7 @@ import {
   getCurrentFinancialYearStart,
   getFyMonthSlots,
   getItemOccurrencesInFy,
+  isLicCategoryName,
 } from "./financial-year";
 import type { ItemListRecord, MemberOption } from "./queries";
 
@@ -210,5 +211,15 @@ describe("financial-year helpers", () => {
     expect(matrix.monthColumnTotals["2027-01"]?.amount).toBe(12000);
     expect(matrix.monthColumnTotals["2026-07"]?.amount).toBe(12000);
     expect(matrix.monthColumnTotals["2027-03"]?.count).toBe(1);
+  });
+
+  it("matches LIC category names without false positives like Driving licence", () => {
+    expect(isLicCategoryName("LIC")).toBe(true);
+    expect(isLicCategoryName("lic policy")).toBe(true);
+    expect(isLicCategoryName("  LIC  ")).toBe(true);
+    expect(isLicCategoryName("Driving licence")).toBe(false);
+    expect(isLicCategoryName("Health insurance")).toBe(false);
+    expect(isLicCategoryName("Public policy")).toBe(false);
+    expect(isLicCategoryName(null)).toBe(false);
   });
 });

@@ -139,6 +139,16 @@ export function getFyMonthSlots(fyStartYear: number): FyMonthSlot[] {
   });
 }
 
+/** Return true when a category name represents LIC (word-boundary safe so "licence" does not match). */
+export function isLicCategoryName(
+  categoryName: string | null | undefined
+): boolean {
+  if (!categoryName) {
+    return false;
+  }
+  return /\blic\b/i.test(categoryName.trim());
+}
+
 /** Return short compact label for a payment frequency badge. */
 export function getFrequencyShortLabel(frequency: PaymentFrequency): string {
   return FREQUENCY_SHORT_LABELS[frequency];
