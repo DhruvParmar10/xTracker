@@ -13,6 +13,7 @@ import { Controller, useForm } from "react-hook-form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import {
   Card,
   CardContent,
@@ -74,10 +75,6 @@ export function MembersClient({
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Member | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [banner, setBanner] = useState<{
-    kind: "success" | "error";
-    text: string;
-  } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -133,27 +130,25 @@ export function MembersClient({
         return;
       }
 
-      setBanner({ kind: "success", text: result.message });
+      toast.add({ title: result.message, type: "success" });
       setDialogOpen(false);
     });
   }
 
   function handleInvite(memberId: string) {
-    setBanner(null);
     startTransition(async () => {
       const result = await sendMemberInviteAction(memberId);
       if (!result.ok) {
-        setBanner({ kind: "error", text: result.error });
+        toast.add({ title: result.error, type: "error" });
         return;
       }
-      setBanner({ kind: "success", text: result.message });
+      toast.add({ title: result.message, type: "success" });
     });
   }
 
   function handleConfirmDelete() {
     if (!deleteTarget) return;
     setDeleteError(null);
-    setBanner(null);
     startTransition(async () => {
       const result = await deleteMemberAction(deleteTarget.id);
       if (!result.ok) {
@@ -161,7 +156,7 @@ export function MembersClient({
         return;
       }
       setDeleteTarget(null);
-      setBanner({ kind: "success", text: result.message });
+      toast.add({ title: result.message, type: "success" });
     });
   }
 
@@ -180,12 +175,6 @@ export function MembersClient({
           Add member
         </Button>
       </div>
-
-      {banner ? (
-        <Alert variant={banner.kind === "error" ? "destructive" : "default"}>
-          <AlertDescription>{banner.text}</AlertDescription>
-        </Alert>
-      ) : null}
 
       <Card className="overflow-hidden rounded-2xl border-slate-200/80 bg-white shadow-xs">
         <CardHeader className="pb-3">

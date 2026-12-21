@@ -13,6 +13,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import {
   Card,
   CardContent,
@@ -85,10 +86,6 @@ export function ItemsClient({
   const [renewTarget, setRenewTarget] = useState<ItemListRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ItemListRecord | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [banner, setBanner] = useState<{
-    kind: "success" | "error";
-    text: string;
-  } | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const categoryNameById = new Map(categories.map((c) => [c.id, c.name]));
@@ -149,7 +146,6 @@ export function ItemsClient({
   function handleConfirmDelete() {
     if (!deleteTarget) return;
     setDeleteError(null);
-    setBanner(null);
     startTransition(async () => {
       const result = await deleteItemAction(deleteTarget.id);
       if (!result.ok) {
@@ -157,7 +153,7 @@ export function ItemsClient({
         return;
       }
       setDeleteTarget(null);
-      setBanner({ kind: "success", text: result.message });
+      toast.add({ title: result.message, type: "success" });
     });
   }
 
@@ -183,12 +179,6 @@ export function ItemsClient({
           </Button>
         </div>
       </div>
-
-      {banner ? (
-        <Alert variant={banner.kind === "error" ? "destructive" : "default"}>
-          <AlertDescription>{banner.text}</AlertDescription>
-        </Alert>
-      ) : null}
 
       <div className="grid gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs sm:grid-cols-2 lg:grid-cols-3">
         <div className="relative">
@@ -473,7 +463,7 @@ export function ItemsClient({
         members={members}
         categories={categories}
         defaultOwnerMemberId={currentMemberId}
-        onSuccess={(message) => setBanner({ kind: "success", text: message })}
+        onSuccess={(message) => toast.add({ title: message, type: "success" })}
       />
 
       <RenewItemDialog
@@ -481,7 +471,7 @@ export function ItemsClient({
         onOpenChange={(open) => {
           if (!open) setRenewTarget(null);
         }}
-        onSuccess={(message) => setBanner({ kind: "success", text: message })}
+        onSuccess={(message) => toast.add({ title: message, type: "success" })}
       />
 
       <Dialog

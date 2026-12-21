@@ -8,6 +8,7 @@ import { CategoryIconPicker } from "@/components/categories/category-icon-picker
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import {
   Card,
   CardContent,
@@ -71,10 +72,6 @@ export function CategoriesClient({
   const [offsetsList, setOffsetsList] = useState<number[]>([60, 30, 15, 7, 1]);
   const [newOffsetInput, setNewOffsetInput] = useState("");
   const [offsetInputError, setOffsetInputError] = useState<string | null>(null);
-  const [banner, setBanner] = useState<{
-    kind: "success" | "error";
-    text: string;
-  } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -156,20 +153,19 @@ export function CategoriesClient({
         return;
       }
 
-      setBanner({ kind: "success", text: result.message });
+      toast.add({ title: result.message, type: "success" });
       setDialogOpen(false);
     });
   }
 
   function handleDelete(category: CategoryRow) {
-    setBanner(null);
     startTransition(async () => {
       const result = await deleteCategoryAction(category.id);
       if (!result.ok) {
-        setBanner({ kind: "error", text: result.error });
+        toast.add({ title: result.error, type: "error" });
         return;
       }
-      setBanner({ kind: "success", text: result.message });
+      toast.add({ title: result.message, type: "success" });
     });
   }
 
@@ -188,12 +184,6 @@ export function CategoriesClient({
           Add category
         </Button>
       </div>
-
-      {banner ? (
-        <Alert variant={banner.kind === "error" ? "destructive" : "default"}>
-          <AlertDescription>{banner.text}</AlertDescription>
-        </Alert>
-      ) : null}
 
       <Card className="overflow-hidden rounded-2xl border-slate-200/80 bg-white shadow-xs">
         <CardHeader className="pb-3">

@@ -10,9 +10,9 @@ import {
   SearchIcon,
   XIcon,
 } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import {
   Card,
   CardContent,
@@ -71,10 +71,6 @@ export function DashboardClient({
   const [editingItem, setEditingItem] = useState<ItemListRecord | null>(null);
   const [renewTarget, setRenewTarget] = useState<ItemListRecord | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [banner, setBanner] = useState<{
-    kind: "success" | "error";
-    text: string;
-  } | null>(null);
 
   const matrix = useMemo(
     () =>
@@ -159,12 +155,6 @@ export function DashboardClient({
           Add item
         </Button>
       </div>
-
-      {banner ? (
-        <Alert variant={banner.kind === "error" ? "destructive" : "default"}>
-          <AlertDescription>{banner.text}</AlertDescription>
-        </Alert>
-      ) : null}
 
       {/* Main 2-Column Area: FY Matrix (left) + Categories Overview (right) */}
       <div className="grid items-stretch gap-6 xl:grid-cols-[minmax(0,1fr)_305px]">
@@ -425,7 +415,7 @@ export function DashboardClient({
         members={members}
         categories={categories}
         defaultOwnerMemberId={currentMemberId}
-        onSuccess={(message) => setBanner({ kind: "success", text: message })}
+        onSuccess={(message) => toast.add({ title: message, type: "success" })}
       />
 
       <RenewItemDialog
@@ -433,7 +423,7 @@ export function DashboardClient({
         onOpenChange={(open) => {
           if (!open) setRenewTarget(null);
         }}
-        onSuccess={(message) => setBanner({ kind: "success", text: message })}
+        onSuccess={(message) => toast.add({ title: message, type: "success" })}
       />
     </div>
   );
