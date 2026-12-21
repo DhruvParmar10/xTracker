@@ -139,12 +139,8 @@ export function FyTrackerTable({
             variant="outline"
             size="sm"
             onClick={onResetFy}
-            tabIndex={isCurrentFy ? -1 : undefined}
-            aria-hidden={isCurrentFy || undefined}
-            className={cn(
-              "h-8 w-[92px] justify-center rounded-full border-slate-200/90 bg-white px-3 text-xs",
-              isCurrentFy && "pointer-events-none invisible"
-            )}
+            disabled={isCurrentFy}
+            className="h-8 w-[92px] justify-center rounded-full border-slate-200/90 bg-white px-3 text-xs disabled:opacity-45"
           >
             Current FY
           </Button>
@@ -154,13 +150,8 @@ export function FyTrackerTable({
             variant="outline"
             size="sm"
             onClick={toggleAll}
-            tabIndex={expandableMemberIds.length === 0 ? -1 : undefined}
-            aria-hidden={expandableMemberIds.length === 0 || undefined}
-            className={cn(
-              "h-8 w-[116px] justify-center rounded-full border-slate-200/90 bg-white px-3 text-xs",
-              expandableMemberIds.length === 0 &&
-                "pointer-events-none invisible"
-            )}
+            disabled={expandableMemberIds.length === 0}
+            className="h-8 w-[116px] justify-center rounded-full border-slate-200/90 bg-white px-3 text-xs disabled:opacity-45"
           >
             {allExpanded ? (
               <>
