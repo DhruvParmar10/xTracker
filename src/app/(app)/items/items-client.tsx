@@ -2,8 +2,6 @@
 
 import { useMemo, useState, useTransition } from "react";
 import {
-  ArchiveIcon,
-  ArchiveRestoreIcon,
   CameraIcon,
   PencilIcon,
   PlusIcon,
@@ -58,7 +56,7 @@ import type {
   MemberOption,
 } from "@/lib/items/queries";
 import { cn } from "cn";
-import { deleteItemAction, setItemStatusAction } from "./actions";
+import { deleteItemAction } from "./actions";
 
 type ItemsClientProps = {
   items: ItemListRecord[];
@@ -75,9 +73,6 @@ export function ItemsClient({
   currentMemberId,
   today,
 }: ItemsClientProps) {
-  const [statusFilter, setStatusFilter] = useState<
-    "active" | "archived" | "all"
-  >("active");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [ownerFilter, setOwnerFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -100,9 +95,6 @@ export function ItemsClient({
 
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
-      if (statusFilter !== "all" && item.status !== statusFilter) {
-        return false;
-      }
       if (categoryFilter === "uncategorized" && item.categoryId !== null) {
         return false;
       }
@@ -133,7 +125,7 @@ export function ItemsClient({
       }
       return true;
     });
-  }, [items, statusFilter, categoryFilter, ownerFilter, searchQuery]);
+  }, [items, categoryFilter, ownerFilter, searchQuery]);
 
   function openCreate() {
     setEditingItem(null);
@@ -151,21 +143,6 @@ export function ItemsClient({
     setEditingItem(null);
     setOcrDraft(extracted);
     setFormOpen(true);
-  }
-
-  function handleStatusChange(
-    item: ItemListRecord,
-    nextStatus: "active" | "archived"
-  ) {
-    setBanner(null);
-    startTransition(async () => {
-      const result = await setItemStatusAction(item.id, nextStatus);
-      if (!result.ok) {
-        setBanner({ kind: "error", text: result.error });
-        return;
-      }
-      setBanner({ kind: "success", text: result.message });
-    });
   }
 
   function handleConfirmDelete() {
@@ -187,7 +164,7 @@ export function ItemsClient({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-600">
-          Filter, edit, archive, and renew tracked household items.
+          Filter, edit, delete, and renew tracked household items.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -212,7 +189,7 @@ export function ItemsClient({
         </Alert>
       ) : null}
 
-      <div className="grid gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs sm:grid-cols-2 lg:grid-cols-3">
         <div className="relative">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -234,31 +211,6 @@ export function ItemsClient({
             </button>
           ) : null}
         </div>
-        <Select
-          value={statusFilter}
-          onValueChange={(val) => {
-            if (val === "active" || val === "archived" || val === "all") {
-              setStatusFilter(val);
-            }
-          }}
-        >
-          <SelectTrigger className="w-full rounded-xl bg-slate-50/70">
-            <SelectValue>
-              {(val) =>
-                val === "archived"
-                  ? "Status: Archived"
-                  : val === "all"
-                    ? "Status: All"
-                    : "Status: Active"
-              }
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="archived">Archived</SelectItem>
-            <SelectItem value="all">All statuses</SelectItem>
-          </SelectContent>
-        </Select>
 
         <Select
           value={categoryFilter}
@@ -378,9 +330,6 @@ export function ItemsClient({
                                     ••{item.idLast4}
                                   </span>
                                 ) : null}
-                                {item.status === "archived" ? (
-                                  <Badge variant="secondary">Archived</Badge>
-                                ) : null}
                               </div>
                               {item.latestRenewal ? (
                                 <p className="text-xs text-slate-500">
@@ -423,12 +372,10 @@ export function ItemsClient({
                             <span className="font-mono text-xs text-slate-700 tabular-nums">
                               {formatDisplayDate(item.expiryDate)}
                             </span>
-                            {item.status === "active" ? (
-                              <ExpiryBadge
-                                expiryDate={item.expiryDate}
-                                today={today}
-                              />
-                            ) : null}
+                            <ExpiryBadge
+                              expiryDate={item.expiryDate}
+                              today={today}
+                            />
                           </div>
                         </TableCell>
                         <TableCell className="text-slate-600">
@@ -457,33 +404,6 @@ export function ItemsClient({
                             >
                               <PencilIcon />
                               Edit
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              disabled={isPending}
-                              onClick={() =>
-                                handleStatusChange(
-                                  item,
-                                  item.status === "active"
-                                    ? "archived"
-                                    : "active"
-                                )
-                              }
-                              className="rounded-full text-slate-600 hover:text-slate-950"
-                            >
-                              {item.status === "active" ? (
-                                <>
-                                  <ArchiveIcon />
-                                  Archive
-                                </>
-                              ) : (
-                                <>
-                                  <ArchiveRestoreIcon />
-                                  Restore
-                                </>
-                              )}
                             </Button>
                             <Button
                               type="button"
@@ -562,7 +482,6 @@ export function ItemsClient({
                 {deleteTarget?.title}
               </span>
               ? This also removes its renewal history and notification logs.
-              Consider archiving if you only want to hide it.
             </DialogDescription>
           </DialogHeader>
 

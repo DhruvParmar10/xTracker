@@ -85,10 +85,7 @@ export function DashboardClient({
     });
   }
 
-  const activeItems = useMemo(
-    () => items.filter((item) => item.status === "active"),
-    [items]
-  );
+  const activeItems = items;
 
   const counts = useMemo(() => {
     let red = 0;

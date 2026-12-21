@@ -23,7 +23,6 @@ export const usersInAuth = authSchema.table("users", {
   id: uuid("id").primaryKey().notNull(),
 });
 
-export const itemStatus = pgEnum("item_status", ["active", "archived"]);
 export const memberRole = pgEnum("member_role", ["admin", "member"]);
 export const notificationChannel = pgEnum("notification_channel", [
   "whatsapp",
@@ -107,7 +106,6 @@ export const items = pgTable(
     issueDate: date("issue_date"),
     expiryDate: date("expiry_date").notNull(),
     offsetsOverride: integer("offsets_override").array(),
-    status: itemStatus().default("active").notNull(),
     notes: text(),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
       .defaultNow()
@@ -121,9 +119,10 @@ export const items = pgTable(
       "btree",
       table.categoryId.asc().nullsLast().op("uuid_ops")
     ),
-    index("idx_items_expiry_date")
-      .using("btree", table.expiryDate.asc().nullsLast().op("date_ops"))
-      .where(sql`(status = 'active'::item_status)`),
+    index("idx_items_expiry_date").using(
+      "btree",
+      table.expiryDate.asc().nullsLast().op("date_ops")
+    ),
     index("idx_items_owner_member_id").using(
       "btree",
       table.ownerMemberId.asc().nullsLast().op("uuid_ops")

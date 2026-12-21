@@ -14,7 +14,6 @@ function makeItem(overrides: Partial<ItemListRecord>): ItemListRecord {
     issueDate: "2020-01-01",
     expiryDate: "2027-01-10",
     offsetsOverride: null,
-    status: "active",
     notes: null,
     watcherMemberIds: [],
     watcherNames: [],
@@ -25,15 +24,14 @@ function makeItem(overrides: Partial<ItemListRecord>): ItemListRecord {
 }
 
 describe("getSixMonthExpiryForecast", () => {
-  it("builds six sequential buckets across year boundary and skips archived items", () => {
+  it("builds six sequential buckets across year boundary", () => {
     const today = "2026-11-15";
     const items = [
-      makeItem({ id: "1", expiryDate: "2026-11-25", status: "active" }),
-      makeItem({ id: "2", expiryDate: "2026-12-05", status: "active" }),
-      makeItem({ id: "3", expiryDate: "2026-12-28", status: "active" }),
-      makeItem({ id: "4", expiryDate: "2027-01-15", status: "active" }),
-      makeItem({ id: "5", expiryDate: "2027-03-01", status: "archived" }),
-      makeItem({ id: "6", expiryDate: "2027-08-01", status: "active" }),
+      makeItem({ id: "1", expiryDate: "2026-11-25" }),
+      makeItem({ id: "2", expiryDate: "2026-12-05" }),
+      makeItem({ id: "3", expiryDate: "2026-12-28" }),
+      makeItem({ id: "4", expiryDate: "2027-01-15" }),
+      makeItem({ id: "6", expiryDate: "2027-08-01" }),
     ];
 
     const buckets = getSixMonthExpiryForecast(items, today);
@@ -96,13 +94,6 @@ describe("getCategoryBreakdown", () => {
         categoryId: "cat-1",
         categoryName: "Passport",
         expiryDate: "2027-02-01",
-      }),
-      makeItem({
-        id: "d",
-        categoryId: "cat-1",
-        categoryName: "Passport",
-        expiryDate: "2026-11-18",
-        status: "archived",
       }),
       makeItem({
         id: "e",

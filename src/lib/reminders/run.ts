@@ -35,7 +35,6 @@ export type LoadedReminderData = {
     categoryId: string | null;
     expiryDate: string;
     offsetsOverride: number[] | null;
-    status: "active" | "archived";
   }[];
   categories: { id: string; name: string; defaultOffsets: number[] }[];
   watchers: { itemId: string; memberId: string }[];
@@ -80,10 +79,8 @@ async function loadDataFromDb(): Promise<LoadedReminderData> {
           categoryId: items.categoryId,
           expiryDate: items.expiryDate,
           offsetsOverride: items.offsetsOverride,
-          status: items.status,
         })
-        .from(items)
-        .where(eq(items.status, "active")),
+        .from(items),
       db
         .select({
           id: categories.id,

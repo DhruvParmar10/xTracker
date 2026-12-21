@@ -23,7 +23,6 @@ export type ItemListRecord = {
   issueDate: string | null;
   expiryDate: string;
   offsetsOverride: number[] | null;
-  status: "active" | "archived";
   notes: string | null;
   watcherMemberIds: string[];
   watcherNames: string[];
@@ -163,7 +162,6 @@ export async function getItemsPageData(): Promise<{
       issueDate: item.issueDate,
       expiryDate: item.expiryDate,
       offsetsOverride: item.offsetsOverride,
-      status: item.status,
       notes: item.notes,
       watcherMemberIds,
       watcherNames,

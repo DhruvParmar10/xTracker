@@ -10,7 +10,6 @@ const sampleData: LoadedReminderData = {
       categoryId: "cat-1",
       expiryDate: "2026-06-08",
       offsetsOverride: null,
-      status: "active",
     },
     {
       id: "item-2",
@@ -19,7 +18,6 @@ const sampleData: LoadedReminderData = {
       categoryId: "cat-1",
       expiryDate: "2026-06-08",
       offsetsOverride: null,
-      status: "active",
     },
   ],
   categories: [{ id: "cat-1", name: "Passport", defaultOffsets: [30, 7, 1] }],

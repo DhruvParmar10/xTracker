@@ -8,7 +8,6 @@ export type ReminderItemInput = {
   categoryId: string | null;
   expiryDate: string; // YYYY-MM-DD
   offsetsOverride: number[] | null;
-  status?: "active" | "archived";
 };
 
 export type ReminderWatcherInput = {
@@ -117,10 +116,6 @@ export function computeDueReminders(input: {
   const due: DueReminder[] = [];
 
   for (const item of input.items) {
-    if (item.status && item.status !== "active") {
-      continue;
-    }
-
     const daysLeft = diffDays(item.expiryDate, input.today);
     const offsets = resolveItemOffsets(item, input.categoryOffsets);
     const match = matchReminderSchedule(daysLeft, offsets);

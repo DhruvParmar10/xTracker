@@ -45,9 +45,7 @@ export type CategoryBreakdownEntry = {
 export function getSixMonthExpiryForecast(
   items: ReadonlyArray<
     Pick<ItemListRecord, "expiryDate"> &
-      Partial<Pick<ItemListRecord, "id" | "title" | "categoryName">> & {
-        status?: "active" | "archived";
-      }
+      Partial<Pick<ItemListRecord, "id" | "title" | "categoryName">>
   >,
   today: string
 ): ForecastMonthBucket[] {
@@ -77,9 +75,6 @@ export function getSixMonthExpiryForecast(
   }
 
   for (const [index, item] of items.entries()) {
-    if (item.status === "archived") {
-      continue;
-    }
     const parsedExpiry = parseIsoDateParts(item.expiryDate);
     if (!parsedExpiry) {
       continue;
@@ -128,9 +123,6 @@ export function getCategoryBreakdown(
   }
 
   for (const item of items) {
-    if (item.status === "archived") {
-      continue;
-    }
     const categoryKey = item.categoryId ?? "__uncategorized__";
     const categoryLabel = item.categoryName ?? "Uncategorized";
     let entry = map.get(categoryKey);

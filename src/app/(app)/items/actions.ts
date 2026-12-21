@@ -131,37 +131,6 @@ export async function updateItemAction(
   return { ok: true, message: `Updated "${data.title}".` };
 }
 
-export async function setItemStatusAction(
-  itemId: string,
-  status: "active" | "archived"
-): Promise<ItemActionResult> {
-  await requireMemberOrThrow();
-
-  if (!z.uuid().safeParse(itemId).success) {
-    return { ok: false, error: "Invalid item id." };
-  }
-
-  const db = getDb();
-  const [updated] = await db
-    .update(items)
-    .set({ status })
-    .where(eq(items.id, itemId))
-    .returning({ title: items.title });
-
-  if (!updated) {
-    return { ok: false, error: "Item not found." };
-  }
-
-  revalidateItemViews();
-  return {
-    ok: true,
-    message:
-      status === "archived"
-        ? `Archived "${updated.title}".`
-        : `Restored "${updated.title}" to active.`,
-  };
-}
-
 export async function renewItemAction(
   input: RenewItemValues
 ): Promise<ItemActionResult> {
@@ -208,7 +177,7 @@ export async function renewItemAction(
 
     await tx
       .update(items)
-      .set({ expiryDate: newExpiry, status: "active" })
+      .set({ expiryDate: newExpiry })
       .where(eq(items.id, existing.id));
 
     return {

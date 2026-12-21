@@ -28,7 +28,6 @@ describe("computeDueReminders", () => {
           categoryId: catPassport,
           expiryDate: "2026-07-01", // 30 days after 2026-06-01
           offsetsOverride: null,
-          status: "active",
         },
       ],
     });
@@ -55,7 +54,6 @@ describe("computeDueReminders", () => {
           categoryId: catPassport,
           expiryDate: "2026-07-15", // 44 days left: not in {180,90,30,7,1,0} or -1/-2 window
           offsetsOverride: null,
-          status: "active",
         },
       ],
     });
@@ -73,7 +71,6 @@ describe("computeDueReminders", () => {
           categoryId: catPassport,
           expiryDate: "2026-07-15", // 44 days left: matches override 45 (45-1=44), not category
           offsetsOverride: [45, 10],
-          status: "active",
         },
       ],
     });
@@ -100,7 +97,6 @@ describe("computeDueReminders", () => {
           categoryId: null,
           expiryDate: "2026-06-01",
           offsetsOverride: [30],
-          status: "active",
         },
       ],
     });
@@ -127,7 +123,6 @@ describe("computeDueReminders", () => {
           categoryId: catPassport,
           expiryDate: "2026-05-25", // -7
           offsetsOverride: null,
-          status: "active",
         },
         {
           id: "item-minus-14",
@@ -135,7 +130,6 @@ describe("computeDueReminders", () => {
           categoryId: catPassport,
           expiryDate: "2026-05-18", // -14
           offsetsOverride: null,
-          status: "active",
         },
         {
           id: "item-minus-3",
@@ -143,7 +137,6 @@ describe("computeDueReminders", () => {
           categoryId: catPassport,
           expiryDate: "2026-05-29", // -3
           offsetsOverride: null,
-          status: "active",
         },
       ],
     });
@@ -178,7 +171,6 @@ describe("computeDueReminders", () => {
           categoryId: catPassport,
           expiryDate: "2026-06-06", // 5 days left -> matches offset 7 (7 - 2)
           offsetsOverride: null,
-          status: "active",
         },
         {
           id: "item-overlap",
@@ -186,7 +178,6 @@ describe("computeDueReminders", () => {
           categoryId: null,
           expiryDate: "2026-06-02", // 1 day left -> matches both 3 (3 - 2) and 1 (exact); smallest is 1
           offsetsOverride: [3, 1],
-          status: "active",
         },
       ],
     });
@@ -221,7 +212,6 @@ describe("computeDueReminders", () => {
           categoryId: catPassport,
           expiryDate: "2026-06-08", // 7 days left
           offsetsOverride: null,
-          status: "active",
         },
       ],
       watchers: [
@@ -246,7 +236,6 @@ describe("computeDueReminders", () => {
           categoryId: catPassport,
           expiryDate: "2026-06-08", // 7 days left -> daysBefore 7
           offsetsOverride: null,
-          status: "active",
         },
       ],
       watchers: [{ itemId: "item-1", memberId: memberB.id }],
@@ -273,7 +262,7 @@ describe("computeDueReminders", () => {
     ]);
   });
 
-  it("excludes members with hasAlertsEnabled = false and excludes archived items", () => {
+  it("excludes members with hasAlertsEnabled = false", () => {
     const res = computeDueReminders({
       ...baseInput,
       items: [
@@ -283,15 +272,6 @@ describe("computeDueReminders", () => {
           categoryId: catPassport,
           expiryDate: "2026-06-08",
           offsetsOverride: null,
-          status: "active",
-        },
-        {
-          id: "archived-item",
-          ownerMemberId: memberA.id,
-          categoryId: catPassport,
-          expiryDate: "2026-06-08",
-          offsetsOverride: null,
-          status: "archived",
         },
       ],
       watchers: [{ itemId: "active-item", memberId: memberA.id }],
@@ -320,7 +300,6 @@ describe("computeDueReminders", () => {
           categoryId: null,
           expiryDate: "2024-03-01", // 2024 has Feb 29 -> 2 days left -> matches offset 1? No, offset 2? With default {60,30,15,7,1}, let's use override [2] vs [1]
           offsetsOverride: [2],
-          status: "active",
         },
       ],
     });
@@ -336,7 +315,6 @@ describe("computeDueReminders", () => {
           categoryId: null,
           expiryDate: "2025-03-01", // 1 day left
           offsetsOverride: [1],
-          status: "active",
         },
       ],
     });
@@ -352,7 +330,6 @@ describe("computeDueReminders", () => {
           categoryId: null,
           expiryDate: "2027-01-01", // 7 days left across year boundary
           offsetsOverride: [7],
-          status: "active",
         },
       ],
     });
@@ -370,7 +347,6 @@ describe("computeDueReminders", () => {
           categoryId: catPassport,
           expiryDate: "2027-06-01", // renewed to next year
           offsetsOverride: null,
-          status: "active",
         },
       ],
       sentLog: [
