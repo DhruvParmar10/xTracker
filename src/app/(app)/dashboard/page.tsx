@@ -25,11 +25,18 @@ async function DashboardContent() {
 
 export default function DashboardPage() {
   return (
-    <section className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+    <section>
       <Suspense
         fallback={
-          <div className="h-48 animate-pulse rounded-xl bg-zinc-200 dark:bg-zinc-800" />
+          <div className="space-y-6">
+            <div className="h-9 w-72 animate-pulse rounded-full bg-slate-200/80" />
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_310px]">
+              <div className="h-80 animate-pulse rounded-2xl bg-slate-200/80" />
+              <div className="h-80 animate-pulse rounded-2xl bg-slate-200/80" />
+            </div>
+            <div className="h-12 animate-pulse rounded-2xl bg-slate-200/80" />
+            <div className="h-20 animate-pulse rounded-2xl bg-slate-200/80" />
+          </div>
         }
       >
         <DashboardContent />

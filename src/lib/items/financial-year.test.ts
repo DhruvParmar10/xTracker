@@ -1,0 +1,214 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildFinancialYearMatrix,
+  formatFinancialYearLabel,
+  formatInr,
+  getCurrentFinancialYearStart,
+  getFyMonthSlots,
+  getItemOccurrencesInFy,
+} from "./financial-year";
+import type { ItemListRecord, MemberOption } from "./queries";
+
+function makeItem(overrides: Partial<ItemListRecord>): ItemListRecord {
+  return {
+    id: "item-1",
+    title: "LIC Policy",
+    ownerMemberId: "m-1",
+    ownerName: "Dhruv",
+    categoryId: "cat-lic",
+    categoryName: "LIC",
+    idLast4: "4821",
+    issueDate: "2020-01-10",
+    expiryDate: "2027-01-10",
+    amount: null,
+    paymentFrequency: "one_time",
+    offsetsOverride: null,
+    notes: null,
+    watcherMemberIds: [],
+    watcherNames: [],
+    latestRenewal: null,
+    renewalCount: 0,
+    ...overrides,
+  };
+}
+
+describe("financial-year helpers", () => {
+  it("resolves Indian Financial Year start year correctly", () => {
+    expect(getCurrentFinancialYearStart("2026-03-31")).toBe(2025);
+    expect(getCurrentFinancialYearStart("2026-04-01")).toBe(2026);
+    expect(getCurrentFinancialYearStart("2026-12-21")).toBe(2026);
+    expect(getCurrentFinancialYearStart("2027-01-15")).toBe(2026);
+    expect(getCurrentFinancialYearStart("2027-04-01")).toBe(2027);
+  });
+
+  it("formats FY labels and INR currency with Indian grouping", () => {
+    expect(formatFinancialYearLabel(2026)).toBe("FY 2026–27");
+    expect(formatFinancialYearLabel(2099)).toBe("FY 2099–00");
+    expect(formatInr(49127)).toBe("₹49,127");
+    expect(formatInr(635985)).toBe("₹6,35,985");
+    expect(formatInr(12573.5)).toBe("₹12,573.50");
+  });
+
+  it("builds 12 month slots from April through March", () => {
+    const slots = getFyMonthSlots(2026);
+    expect(slots).toHaveLength(12);
+    expect(slots[0]).toMatchObject({
+      monthKey: "2026-04",
+      shortLabel: "Apr",
+      label: "April",
+    });
+    expect(slots[8]).toMatchObject({
+      monthKey: "2026-12",
+      shortLabel: "Dec",
+      label: "December",
+    });
+    expect(slots[11]).toMatchObject({
+      monthKey: "2027-03",
+      shortLabel: "Mar",
+      label: "March",
+    });
+  });
+
+  it("projects one_time, yearly, half_yearly, quarterly, and monthly schedules", () => {
+    const slots = getFyMonthSlots(2026);
+
+    expect(
+      getItemOccurrencesInFy(
+        {
+          expiryDate: "2027-03-22",
+          issueDate: null,
+          paymentFrequency: "one_time",
+        },
+        slots
+      )
+    ).toEqual([{ monthKey: "2027-03", isAnchorExpiry: true }]);
+
+    // Far-future one-time item (like a 2044 driving licence) stays out of FY 2026-27
+    expect(
+      getItemOccurrencesInFy(
+        {
+          expiryDate: "2044-08-25",
+          issueDate: "2024-08-25",
+          paymentFrequency: "one_time",
+        },
+        slots
+      )
+    ).toEqual([]);
+
+    expect(
+      getItemOccurrencesInFy(
+        {
+          expiryDate: "2027-01-10",
+          issueDate: "2020-01-10",
+          paymentFrequency: "yearly",
+        },
+        slots
+      )
+    ).toEqual([{ monthKey: "2027-01", isAnchorExpiry: true }]);
+
+    expect(
+      getItemOccurrencesInFy(
+        {
+          expiryDate: "2027-01-15",
+          issueDate: "2022-07-15",
+          paymentFrequency: "half_yearly",
+        },
+        slots
+      ).map((o) => o.monthKey)
+    ).toEqual(["2026-07", "2027-01"]);
+
+    expect(
+      getItemOccurrencesInFy(
+        {
+          expiryDate: "2026-12-05",
+          issueDate: "2023-01-01",
+          paymentFrequency: "quarterly",
+        },
+        slots
+      ).map((o) => o.monthKey)
+    ).toEqual(["2026-06", "2026-09", "2026-12", "2027-03"]);
+
+    // Monthly item issued in Oct 2026 only projects Oct 2026 – Mar 2027
+    expect(
+      getItemOccurrencesInFy(
+        {
+          expiryDate: "2027-03-10",
+          issueDate: "2026-10-01",
+          paymentFrequency: "monthly",
+        },
+        slots
+      )
+    ).toHaveLength(6);
+  });
+
+  it("aggregates person rows, monthly column totals, and grand totals accurately", () => {
+    const members: MemberOption[] = [
+      { id: "m-2", name: "Kavita" },
+      { id: "m-1", name: "Bhogilal" },
+      { id: "m-3", name: "Aarav" },
+    ];
+    const items: ItemListRecord[] = [
+      makeItem({
+        id: "i-1",
+        ownerMemberId: "m-1",
+        ownerName: "Bhogilal",
+        title: "LIC Policy 1",
+        expiryDate: "2027-01-10",
+        amount: 12000,
+        paymentFrequency: "half_yearly",
+      }),
+      makeItem({
+        id: "i-2",
+        ownerMemberId: "m-1",
+        ownerName: "Bhogilal",
+        title: "Credit Card",
+        categoryName: "Credit Card",
+        expiryDate: "2027-03-22",
+        amount: null,
+        paymentFrequency: "one_time",
+      }),
+      makeItem({
+        id: "i-3",
+        ownerMemberId: "m-2",
+        ownerName: "Kavita",
+        title: "Health Insurance",
+        categoryName: "Health insurance",
+        expiryDate: "2026-12-25",
+        amount: 15000,
+        paymentFrequency: "yearly",
+      }),
+    ];
+
+    const matrix = buildFinancialYearMatrix({
+      items,
+      members,
+      fyStartYear: 2026,
+      today: "2026-12-21",
+    });
+
+    expect(matrix.fyLabel).toBe("FY 2026–27");
+    expect(matrix.grandTotalAmount).toBe(39000);
+    expect(matrix.totalItemsInFy).toBe(3);
+    expect(matrix.totalDueEvents).toBe(4);
+    expect(matrix.urgentItemsInFy).toBe(2); // i-1 (Jan 10, 20d away) and i-3 (Dec 25, 4d away)
+
+    // People with items due appear first, sorted alphabetically
+    expect(matrix.people.map((p) => `${p.sr}:${p.memberName}`)).toEqual([
+      "1:Bhogilal",
+      "2:Kavita",
+      "3:Aarav",
+    ]);
+
+    expect(matrix.people[0]?.rowTotalAmount).toBe(24000);
+    expect(matrix.people[0]?.eventCount).toBe(3);
+    expect(matrix.people[0]?.monthTotals["2026-07"]?.amount).toBe(12000);
+    expect(matrix.people[0]?.monthTotals["2027-01"]?.amount).toBe(12000);
+    expect(matrix.people[0]?.monthTotals["2027-03"]?.count).toBe(1);
+    expect(matrix.people[0]?.monthTotals["2027-03"]?.amount).toBe(0);
+
+    expect(matrix.monthColumnTotals["2026-12"]?.amount).toBe(15000);
+    expect(matrix.monthColumnTotals["2027-01"]?.amount).toBe(12000);
+    expect(matrix.monthColumnTotals["2026-07"]?.amount).toBe(12000);
+    expect(matrix.monthColumnTotals["2027-03"]?.count).toBe(1);
+  });
+});
