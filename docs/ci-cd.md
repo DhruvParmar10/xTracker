@@ -30,6 +30,20 @@ Under **Vercel Dashboard -> Settings -> Environment Variables** (for **Productio
 - `EMAIL_FROM`
 - `APP_TIMEZONE=Asia/Kolkata`
 - `DRY_RUN_NOTIFICATIONS=false` (once ready for real emails)
+- `APP_URL` _(optional)_ — defaults to `VERCEL_PROJECT_PRODUCTION_URL` on Vercel for dashboard links in emails
+
+### 2b. Enabling Live Resend Emails
+
+1. Before flipping `DRY_RUN_NOTIFICATIONS=false`, remove any prior dry-run rows so real reminders aren't skipped by deduplication:
+   ```sql
+   DELETE FROM notification_logs WHERE provider_msg_id = 'dry-run';
+   ```
+2. Trigger a manual test via the **Send test reminder** button on `/dashboard` (admin only).
+3. Test the cron endpoint manually against local or production:
+   ```bash
+   curl -H "Authorization: Bearer $CRON_SECRET" https://<your-vercel-domain>/api/cron/reminders
+   ```
+   _(If you use Resend's `onboarding@resend.dev` sender before verifying a domain, Resend will only deliver to your own Resend account email address.)_
 
 ### 3. Update Supabase Auth URLs
 
