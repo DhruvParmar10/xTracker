@@ -121,7 +121,7 @@ export function FyTrackerTable({
             >
               <ChevronLeftIcon className="size-4" />
             </button>
-            <span className="px-2.5 font-mono text-xs font-semibold text-slate-900 tabular-nums">
+            <span className="min-w-[96px] px-2.5 text-center font-mono text-xs font-semibold text-slate-900 tabular-nums">
               {matrix.fyLabel}
             </span>
             <button
@@ -134,39 +134,46 @@ export function FyTrackerTable({
             </button>
           </div>
 
-          {!isCurrentFy ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onResetFy}
-              className="h-8 rounded-full border-slate-200/90 bg-white px-3 text-xs"
-            >
-              Current FY
-            </Button>
-          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onResetFy}
+            tabIndex={isCurrentFy ? -1 : undefined}
+            aria-hidden={isCurrentFy || undefined}
+            className={cn(
+              "h-8 w-[92px] justify-center rounded-full border-slate-200/90 bg-white px-3 text-xs",
+              isCurrentFy && "pointer-events-none invisible"
+            )}
+          >
+            Current FY
+          </Button>
 
-          {expandableMemberIds.length > 0 ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={toggleAll}
-              className="h-8 rounded-full border-slate-200/90 bg-white px-3 text-xs"
-            >
-              {allExpanded ? (
-                <>
-                  <ChevronsDownUpIcon className="size-3.5" />
-                  Collapse all
-                </>
-              ) : (
-                <>
-                  <ChevronsUpDownIcon className="size-3.5" />
-                  Expand all
-                </>
-              )}
-            </Button>
-          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={toggleAll}
+            tabIndex={expandableMemberIds.length === 0 ? -1 : undefined}
+            aria-hidden={expandableMemberIds.length === 0 || undefined}
+            className={cn(
+              "h-8 w-[116px] justify-center rounded-full border-slate-200/90 bg-white px-3 text-xs",
+              expandableMemberIds.length === 0 &&
+                "pointer-events-none invisible"
+            )}
+          >
+            {allExpanded ? (
+              <>
+                <ChevronsDownUpIcon className="size-3.5" />
+                Collapse all
+              </>
+            ) : (
+              <>
+                <ChevronsUpDownIcon className="size-3.5" />
+                Expand all
+              </>
+            )}
+          </Button>
         </div>
       </CardHeader>
 
