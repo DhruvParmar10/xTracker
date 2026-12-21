@@ -167,7 +167,7 @@ export function DashboardClient({
       ) : null}
 
       {/* Main 2-Column Area: FY Matrix (left) + Categories Overview (right) */}
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_310px]">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_285px]">
         <div className="min-w-0">
           <FyTrackerTable
             matrix={matrix}
