@@ -17,7 +17,9 @@ import { getCategoryVisual } from "@/lib/items/category-visuals";
 import {
   formatInr,
   formatInrNumber,
+  getCompactCategoryLabel,
   getFrequencyShortLabel,
+  stripOwnerPrefix,
   type FinancialYearMatrix,
   type FyCellEntry,
 } from "@/lib/items/financial-year";
@@ -175,13 +177,13 @@ export function FyTrackerTable({
           </div>
         ) : (
           <div className="relative w-full overflow-x-auto">
-            <table className="w-full min-w-[920px] table-fixed border-collapse text-xs">
+            <table className="w-full min-w-[970px] table-fixed border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-100/80 text-[10px] font-semibold tracking-wider text-slate-600 uppercase">
-                  <th className="sticky left-0 z-20 w-10 border-r border-slate-200/80 bg-slate-100 px-1.5 py-2.5 text-center">
+                  <th className="sticky left-0 z-20 w-9 border-r border-slate-200/80 bg-slate-100 px-1 py-2.5 text-center">
                     Sr
                   </th>
-                  <th className="sticky left-10 z-20 w-[160px] border-r border-slate-200 bg-slate-100 px-3 py-2.5 text-left shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]">
+                  <th className="sticky left-9 z-20 w-[210px] border-r border-slate-200 bg-slate-100 px-3 py-2.5 text-left shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]">
                     Name
                   </th>
                   {matrix.months.map((slot) => {
@@ -244,7 +246,7 @@ export function FyTrackerTable({
 
                         <td
                           className={cn(
-                            "sticky left-10 z-10 border-r border-slate-200 px-3 py-2.5 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.06)]",
+                            "sticky left-9 z-10 border-r border-slate-200 px-3 py-2.5 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.06)]",
                             hasItems
                               ? "bg-white group-hover:bg-blue-50/40"
                               : "bg-slate-50"
@@ -329,9 +331,9 @@ export function FyTrackerTable({
                                     </span>
                                   ) : null}
                                   {nonAmountEntries.length > 0 ? (
-                                    <span className="inline-flex items-center gap-0.5">
+                                    <span className="inline-flex flex-col items-end gap-0.5">
                                       {nonAmountEntries
-                                        .slice(0, 3)
+                                        .slice(0, 2)
                                         .map((entry) => {
                                           const visual = getCategoryVisual(
                                             entry.categoryName,
@@ -341,17 +343,27 @@ export function FyTrackerTable({
                                             <span
                                               key={`${entry.itemId}-${slot.monthKey}`}
                                               className={cn(
-                                                "size-2 rounded-full",
+                                                "inline-flex items-center rounded border px-1 py-0.5 font-sans text-[9px] leading-none font-semibold",
                                                 entry.band === "red"
-                                                  ? "bg-red-500"
-                                                  : visual.dotClass
+                                                  ? "border-red-200 bg-red-100 text-red-700"
+                                                  : entry.band === "amber"
+                                                    ? "border-amber-200 bg-amber-100 text-amber-800"
+                                                    : visual.badgeClass
                                               )}
-                                            />
+                                            >
+                                              {getCompactCategoryLabel(
+                                                entry.categoryName,
+                                                stripOwnerPrefix(
+                                                  entry.title,
+                                                  person.memberName
+                                                )
+                                              )}
+                                            </span>
                                           );
                                         })}
-                                      {nonAmountEntries.length > 3 ? (
-                                        <span className="text-[9px] font-sans font-medium text-slate-500">
-                                          +{nonAmountEntries.length - 3}
+                                      {nonAmountEntries.length > 2 ? (
+                                        <span className="font-sans text-[9px] font-medium text-slate-500">
+                                          +{nonAmountEntries.length - 2}
                                         </span>
                                       ) : null}
                                     </span>
@@ -402,7 +414,7 @@ export function FyTrackerTable({
                                   ↳
                                 </td>
 
-                                <td className="sticky left-10 z-10 border-r border-slate-200 bg-slate-50 px-3 py-2 pl-5 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.05)] group-hover/sub:bg-blue-50/35">
+                                <td className="sticky left-9 z-10 border-r border-slate-200 bg-slate-50 px-2.5 py-2 pl-3.5 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.05)] group-hover/sub:bg-blue-50/35">
                                   <div className="flex items-center justify-between gap-1.5">
                                     <button
                                       type="button"
@@ -418,36 +430,41 @@ export function FyTrackerTable({
                                       >
                                         <Icon className="size-3" />
                                       </span>
-                                      <span className="truncate text-[11px] font-medium text-slate-700 hover:text-primary">
-                                        {item.title}
+                                      <span className="line-clamp-2 text-[11px] leading-tight font-medium text-slate-700 hover:text-primary">
+                                        {stripOwnerPrefix(
+                                          item.title,
+                                          person.memberName
+                                        )}
                                       </span>
                                     </button>
-                                    <div className="flex shrink-0 items-center gap-1">
+                                    <div className="flex shrink-0 items-center gap-0.5">
                                       {item.paymentFrequency !== "one_time" ? (
-                                        <span className="rounded bg-white px-1 py-0.5 text-[9px] font-semibold text-slate-500 ring-1 ring-slate-200/80">
+                                        <span className="rounded bg-white px-1 py-0.5 text-[9px] font-semibold text-slate-500 ring-1 ring-slate-200/80 group-hover/sub:hidden group-focus-within/sub:hidden">
                                           {getFrequencyShortLabel(
                                             item.paymentFrequency
                                           )}
                                         </span>
                                       ) : null}
-                                      <button
-                                        type="button"
-                                        onClick={() => onRenewItem(item)}
-                                        title="Mark renewed"
-                                        aria-label={`Renew ${item.title}`}
-                                        className="rounded p-0.5 text-slate-400 opacity-0 transition group-hover/sub:opacity-100 hover:bg-white hover:text-slate-900 focus:opacity-100"
-                                      >
-                                        <RefreshCwIcon className="size-3" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => onEditItem(item)}
-                                        title="Edit item"
-                                        aria-label={`Edit ${item.title}`}
-                                        className="rounded p-0.5 text-slate-400 opacity-0 transition group-hover/sub:opacity-100 hover:bg-white hover:text-slate-900 focus:opacity-100"
-                                      >
-                                        <PencilIcon className="size-3" />
-                                      </button>
+                                      <div className="hidden items-center gap-0.5 group-hover/sub:flex group-focus-within/sub:flex">
+                                        <button
+                                          type="button"
+                                          onClick={() => onRenewItem(item)}
+                                          title="Mark renewed"
+                                          aria-label={`Renew ${item.title}`}
+                                          className="rounded p-0.5 text-slate-400 hover:bg-white hover:text-slate-900"
+                                        >
+                                          <RefreshCwIcon className="size-3" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => onEditItem(item)}
+                                          title="Edit item"
+                                          aria-label={`Edit ${item.title}`}
+                                          className="rounded p-0.5 text-slate-400 hover:bg-white hover:text-slate-900"
+                                        >
+                                          <PencilIcon className="size-3" />
+                                        </button>
+                                      </div>
                                     </div>
                                   </div>
                                 </td>
@@ -497,18 +514,28 @@ export function FyTrackerTable({
                                             type="button"
                                             onClick={() => onEditItem(item)}
                                             className={cn(
-                                              "inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-sans text-[10px] font-medium transition",
+                                              "inline-flex flex-col items-center rounded-lg border px-1.5 py-0.5 font-sans leading-tight transition hover:ring-1 hover:ring-primary/40",
                                               cell.band === "red"
-                                                ? "bg-red-100 text-red-700"
+                                                ? "border-red-200 bg-red-100 text-red-800"
                                                 : cell.band === "amber"
-                                                  ? "bg-amber-100 text-amber-800"
-                                                  : visual.badgeClass,
-                                              "border"
+                                                  ? "border-amber-200 bg-amber-100 text-amber-800"
+                                                  : visual.badgeClass
                                             )}
                                           >
-                                            {formatDisplayDate(
-                                              cell.expiryDate
-                                            ).slice(0, 5)}
+                                            <span className="text-[9px] font-semibold">
+                                              {getCompactCategoryLabel(
+                                                cell.categoryName,
+                                                stripOwnerPrefix(
+                                                  item.title,
+                                                  person.memberName
+                                                )
+                                              )}
+                                            </span>
+                                            <span className="font-mono text-[9px] opacity-80">
+                                              {formatDisplayDate(
+                                                cell.expiryDate
+                                              ).slice(0, 5)}
+                                            </span>
                                           </button>
                                         )
                                       ) : null}
@@ -537,7 +564,7 @@ export function FyTrackerTable({
               <tfoot>
                 <tr className="border-t-2 border-slate-300 bg-slate-100 text-xs font-bold text-slate-950">
                   <td className="sticky left-0 z-20 border-r border-slate-200/80 bg-slate-100 px-2 py-2.5 text-center" />
-                  <td className="sticky left-10 z-20 border-r border-slate-200 bg-slate-100 px-3 py-2.5 text-left uppercase tracking-wide shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]">
+                  <td className="sticky left-9 z-20 border-r border-slate-200 bg-slate-100 px-3 py-2.5 text-left uppercase tracking-wide shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]">
                     Total
                   </td>
                   {matrix.months.map((slot) => {

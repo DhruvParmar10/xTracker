@@ -3,10 +3,12 @@ import {
   buildFinancialYearMatrix,
   formatFinancialYearLabel,
   formatInr,
+  getCompactCategoryLabel,
   getCurrentFinancialYearStart,
   getFyMonthSlots,
   getItemOccurrencesInFy,
   isLicCategoryName,
+  stripOwnerPrefix,
 } from "./financial-year";
 import type { ItemListRecord, MemberOption } from "./queries";
 
@@ -221,5 +223,25 @@ describe("financial-year helpers", () => {
     expect(isLicCategoryName("Health insurance")).toBe(false);
     expect(isLicCategoryName("Public policy")).toBe(false);
     expect(isLicCategoryName(null)).toBe(false);
+  });
+
+  it("strips redundant owner prefixes and returns compact labels for matrix cells", () => {
+    expect(stripOwnerPrefix("Dhruv · Health insurance", "Dhruv")).toBe(
+      "Health insurance"
+    );
+    expect(stripOwnerPrefix("Dhruv · Credit Card · ••4821", "Dhruv")).toBe(
+      "Credit Card · ••4821"
+    );
+    expect(stripOwnerPrefix("Dhruv's Passport", "Dhruv")).toBe("Passport");
+    expect(stripOwnerPrefix("SBI POLICY", "Jayprakash")).toBe("SBI POLICY");
+
+    expect(getCompactCategoryLabel("Credit Card")).toBe("Credit");
+    expect(getCompactCategoryLabel("Debit Card")).toBe("Debit");
+    expect(getCompactCategoryLabel("Driving licence")).toBe("DL");
+    expect(getCompactCategoryLabel("Health insurance")).toBe("Health");
+    expect(getCompactCategoryLabel("LIC Policy")).toBe("LIC");
+    expect(getCompactCategoryLabel("PUC certificate")).toBe("PUC");
+    expect(getCompactCategoryLabel("Passport")).toBe("Pass");
+    expect(getCompactCategoryLabel(null, "SBI POLICY")).toBe("SBI");
   });
 });

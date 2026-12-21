@@ -149,6 +149,46 @@ export function isLicCategoryName(
   return /\blic\b/i.test(categoryName.trim());
 }
 
+/**
+ * Strip a redundant leading owner prefix (e.g. `Dhruv · ` or `Dhruv's `)
+ * from an item title when it is already nested under that owner's row.
+ */
+export function stripOwnerPrefix(title: string, ownerName: string): string {
+  const trimmedTitle = title.trim();
+  const trimmedOwner = ownerName.trim();
+  if (!trimmedOwner) {
+    return trimmedTitle;
+  }
+
+  const escapedOwner = trimmedOwner.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const stripped = trimmedTitle
+    .replace(new RegExp(`^${escapedOwner}\\s*(?:[·\\-—:]|'s|’s)\\s*`, "i"), "")
+    .trim();
+
+  return stripped || trimmedTitle;
+}
+
+/** Return a short 1-word label for compact matrix cells so items are readable without hovering. */
+export function getCompactCategoryLabel(
+  categoryName: string | null | undefined,
+  fallbackTitle?: string
+): string {
+  const name = categoryName?.trim() ?? "";
+  if (/driving|licen[cs]e/i.test(name)) return "DL";
+  if (/\bpuc\b|pollution|emission/i.test(name)) return "PUC";
+  if (/\blic\b/i.test(name)) return "LIC";
+  if (/debit/i.test(name)) return "Debit";
+  if (/credit/i.test(name)) return "Credit";
+  if (/health|medical/i.test(name)) return "Health";
+  if (/vehicle|car|auto/i.test(name)) return "Vehicle";
+  if (/passport/i.test(name)) return "Pass";
+
+  const source = name || fallbackTitle?.trim() || "";
+  if (!source) return "Due";
+  const firstWord = source.split(/[\s·\-—]+/).find(Boolean) ?? "Due";
+  return firstWord.length <= 7 ? firstWord : `${firstWord.slice(0, 6)}.`;
+}
+
 /** Return short compact label for a payment frequency badge. */
 export function getFrequencyShortLabel(frequency: PaymentFrequency): string {
   return FREQUENCY_SHORT_LABELS[frequency];
