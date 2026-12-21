@@ -150,7 +150,7 @@ export function isLicCategoryName(
 }
 
 /**
- * Strip a redundant leading owner prefix (e.g. `Dhruv · ` or `Dhruv's `)
+ * Strip a redundant leading owner prefix (e.g. `Dhruv · `, `Dhruv Parmar · `, or `Dhruv's `)
  * from an item title when it is already nested under that owner's row.
  */
 export function stripOwnerPrefix(title: string, ownerName: string): string {
@@ -162,7 +162,13 @@ export function stripOwnerPrefix(title: string, ownerName: string): string {
 
   const escapedOwner = trimmedOwner.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const stripped = trimmedTitle
-    .replace(new RegExp(`^${escapedOwner}\\s*(?:[·\\-—:]|'s|’s)\\s*`, "i"), "")
+    .replace(
+      new RegExp(
+        `^${escapedOwner}(?:\\s+[A-Za-z][A-Za-z.'-]*){0,2}\\s*(?:[·\\-—:]|'s|’s)\\s*`,
+        "i"
+      ),
+      ""
+    )
     .trim();
 
   return stripped || trimmedTitle;
@@ -173,6 +179,10 @@ export function getCompactCategoryLabel(
   categoryName: string | null | undefined,
   fallbackTitle?: string
 ): string {
+  const title = fallbackTitle?.trim() ?? "";
+  if (/\bdebit\b/i.test(title)) return "Debit";
+  if (/\bcredit\b/i.test(title)) return "Credit";
+
   const name = categoryName?.trim() ?? "";
   if (/driving|licen[cs]e/i.test(name)) return "DL";
   if (/\bpuc\b|pollution|emission/i.test(name)) return "PUC";
@@ -183,7 +193,7 @@ export function getCompactCategoryLabel(
   if (/vehicle|car|auto/i.test(name)) return "Vehicle";
   if (/passport/i.test(name)) return "Pass";
 
-  const source = name || fallbackTitle?.trim() || "";
+  const source = name || title;
   if (!source) return "Due";
   const firstWord = source.split(/[\s·\-—]+/).find(Boolean) ?? "Due";
   return firstWord.length <= 7 ? firstWord : `${firstWord.slice(0, 6)}.`;
@@ -259,6 +269,9 @@ export function getItemOccurrencesInFy(
   const matches: Array<{ monthKey: string; isAnchorExpiry: boolean }> = [];
   for (const slot of months) {
     if (issueMonthKey && slot.monthKey < issueMonthKey) {
+      continue;
+    }
+    if (slot.monthKey > expiryMonthKey) {
       continue;
     }
     if (

@@ -120,6 +120,7 @@ describe("financial-year helpers", () => {
       ).map((o) => o.monthKey)
     ).toEqual(["2026-07", "2027-01"]);
 
+    // Stops after expiryDate: Dec 2026 anchor excludes Mar 2027
     expect(
       getItemOccurrencesInFy(
         {
@@ -129,7 +130,29 @@ describe("financial-year helpers", () => {
         },
         slots
       ).map((o) => o.monthKey)
-    ).toEqual(["2026-06", "2026-09", "2026-12", "2027-03"]);
+    ).toEqual(["2026-06", "2026-09", "2026-12"]);
+
+    // Yearly item ending 2028-01-15 appears in FY 2026-27 and FY 2027-28, NOT FY 2029-30
+    expect(
+      getItemOccurrencesInFy(
+        {
+          expiryDate: "2028-01-15",
+          issueDate: null,
+          paymentFrequency: "yearly",
+        },
+        getFyMonthSlots(2027)
+      )
+    ).toEqual([{ monthKey: "2028-01", isAnchorExpiry: true }]);
+    expect(
+      getItemOccurrencesInFy(
+        {
+          expiryDate: "2028-01-15",
+          issueDate: null,
+          paymentFrequency: "yearly",
+        },
+        getFyMonthSlots(2029)
+      )
+    ).toEqual([]);
 
     // Monthly item issued in Oct 2026 only projects Oct 2026 – Mar 2027
     expect(
@@ -232,10 +255,16 @@ describe("financial-year helpers", () => {
     expect(stripOwnerPrefix("Dhruv · Credit Card · ••4821", "Dhruv")).toBe(
       "Credit Card · ••4821"
     );
+    expect(stripOwnerPrefix("Dhruv Parmar · ICICI · Debit card", "Dhruv")).toBe(
+      "ICICI · Debit card"
+    );
     expect(stripOwnerPrefix("Dhruv's Passport", "Dhruv")).toBe("Passport");
     expect(stripOwnerPrefix("SBI POLICY", "Jayprakash")).toBe("SBI POLICY");
 
     expect(getCompactCategoryLabel("Credit Card")).toBe("Credit");
+    expect(getCompactCategoryLabel("Credit Card", "ICICI · Debit card")).toBe(
+      "Debit"
+    );
     expect(getCompactCategoryLabel("Debit Card")).toBe("Debit");
     expect(getCompactCategoryLabel("Driving licence")).toBe("DL");
     expect(getCompactCategoryLabel("Health insurance")).toBe("Health");
