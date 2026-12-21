@@ -14,6 +14,7 @@ import {
   uniqueIndex,
   primaryKey,
   pgEnum,
+  numeric,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -31,6 +32,13 @@ export const notificationChannel = pgEnum("notification_channel", [
 export const notificationStatus = pgEnum("notification_status", [
   "sent",
   "failed",
+]);
+export const paymentFrequency = pgEnum("payment_frequency", [
+  "one_time",
+  "yearly",
+  "half_yearly",
+  "quarterly",
+  "monthly",
 ]);
 
 export const members = pgTable(
@@ -105,6 +113,10 @@ export const items = pgTable(
     idLast4: text("id_last4"),
     issueDate: date("issue_date"),
     expiryDate: date("expiry_date").notNull(),
+    amount: numeric("amount", { precision: 12, scale: 2 }),
+    paymentFrequency: paymentFrequency("payment_frequency")
+      .default("one_time")
+      .notNull(),
     offsetsOverride: integer("offsets_override").array(),
     notes: text(),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
@@ -146,6 +158,7 @@ export const items = pgTable(
       "items_expiry_after_issue_check",
       sql`(issue_date IS NULL) OR (expiry_date >= issue_date)`
     ),
+    check("items_amount_positive_check", sql`(amount IS NULL) OR (amount > 0)`),
   ]
 );
 

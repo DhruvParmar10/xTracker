@@ -13,6 +13,8 @@ function makeItem(overrides: Partial<ItemListRecord>): ItemListRecord {
     idLast4: "1234",
     issueDate: "2020-01-01",
     expiryDate: "2027-01-10",
+    amount: null,
+    paymentFrequency: "one_time",
     offsetsOverride: null,
     notes: null,
     watcherMemberIds: [],

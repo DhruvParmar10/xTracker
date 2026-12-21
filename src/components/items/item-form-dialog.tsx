@@ -40,7 +40,12 @@ import type {
 import { formatDisplayDate } from "@/lib/dates";
 import { getCategoryVisual } from "@/lib/items/category-visuals";
 import { buildItemTitle } from "@/lib/items/title";
-import { itemFormSchema, type ItemFormValues } from "@/lib/validations/item";
+import {
+  itemFormSchema,
+  PAYMENT_FREQUENCIES,
+  PAYMENT_FREQUENCY_LABELS,
+  type ItemFormValues,
+} from "@/lib/validations/item";
 import type { OcrExtractedFields } from "@/lib/ocr";
 import { cn } from "cn";
 import { createItemAction, updateItemAction } from "@/app/(app)/items/actions";
@@ -69,6 +74,8 @@ function buildDefaults(
       idLast4: editingItem.idLast4 ?? "",
       issueDate: editingItem.issueDate ?? "",
       expiryDate: editingItem.expiryDate,
+      amount: editingItem.amount !== null ? String(editingItem.amount) : "",
+      paymentFrequency: editingItem.paymentFrequency,
       offsetsOverride: editingItem.offsetsOverride
         ? [...editingItem.offsetsOverride].sort((a, b) => b - a).join(", ")
         : "",
@@ -85,6 +92,8 @@ function buildDefaults(
       idLast4: ocrDraft.idLast4 ?? "",
       issueDate: ocrDraft.issueDate ?? "",
       expiryDate: ocrDraft.expiryDate ?? "",
+      amount: "",
+      paymentFrequency: "one_time",
       offsetsOverride: "",
       notes: "",
       watcherMemberIds: [],
@@ -98,6 +107,8 @@ function buildDefaults(
     idLast4: "",
     issueDate: "",
     expiryDate: "",
+    amount: "",
+    paymentFrequency: "one_time",
     offsetsOverride: "",
     notes: "",
     watcherMemberIds: [],
@@ -445,7 +456,7 @@ export function ItemFormDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="item-expiry-date">Expiry date</Label>
+              <Label htmlFor="item-expiry-date">Expiry / due date</Label>
               <Controller
                 control={form.control}
                 name="expiryDate"
@@ -461,6 +472,63 @@ export function ItemFormDialog({
               {form.formState.errors.expiryDate ? (
                 <p className="text-xs text-destructive">
                   {form.formState.errors.expiryDate.message}
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="item-amount">Premium / amount ₹ (optional)</Label>
+              <Input
+                id="item-amount"
+                type="text"
+                inputMode="decimal"
+                placeholder="e.g. 12573"
+                {...form.register("amount")}
+              />
+              {form.formState.errors.amount ? (
+                <p className="text-xs text-destructive">
+                  {form.formState.errors.amount.message}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="item-frequency">Payment term</Label>
+              <Controller
+                control={form.control}
+                name="paymentFrequency"
+                render={({ field }) => (
+                  <Select
+                    value={field.value ?? "one_time"}
+                    onValueChange={(val) => {
+                      if (val) field.onChange(val);
+                    }}
+                  >
+                    <SelectTrigger id="item-frequency" className="w-full">
+                      <SelectValue>
+                        {(val) =>
+                          PAYMENT_FREQUENCY_LABELS[
+                            (val ??
+                              "one_time") as keyof typeof PAYMENT_FREQUENCY_LABELS
+                          ] ?? PAYMENT_FREQUENCY_LABELS.one_time
+                        }
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PAYMENT_FREQUENCIES.map((freq) => (
+                        <SelectItem key={freq} value={freq}>
+                          {PAYMENT_FREQUENCY_LABELS[freq]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              {form.formState.errors.paymentFrequency ? (
+                <p className="text-xs text-destructive">
+                  {form.formState.errors.paymentFrequency.message}
                 </p>
               ) : null}
             </div>

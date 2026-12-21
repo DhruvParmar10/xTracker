@@ -49,6 +49,7 @@ import { RenewItemDialog } from "@/components/items/renew-item-dialog";
 import { ScanDocumentDialog } from "@/components/items/scan-document-dialog";
 import { formatDisplayDate } from "@/lib/dates";
 import { getCategoryVisual } from "@/lib/items/category-visuals";
+import { formatInr, getFrequencyShortLabel } from "@/lib/items/financial-year";
 import type { OcrExtractedFields } from "@/lib/ocr";
 import type {
   CategoryOption,
@@ -295,6 +296,7 @@ export function ItemsClient({
                     <TableHead>Owner</TableHead>
                     <TableHead>Category</TableHead>
                     <TableHead>Expiry</TableHead>
+                    <TableHead>Amount / Term</TableHead>
                     <TableHead>Watchers</TableHead>
                     <TableHead className="pr-6 text-right">Actions</TableHead>
                   </TableRow>
@@ -377,6 +379,24 @@ export function ItemsClient({
                               today={today}
                             />
                           </div>
+                        </TableCell>
+                        <TableCell>
+                          {item.amount !== null ? (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                                {formatInr(item.amount)}
+                              </span>
+                              <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                                {getFrequencyShortLabel(item.paymentFrequency)}
+                              </span>
+                            </div>
+                          ) : item.paymentFrequency !== "one_time" ? (
+                            <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                              {getFrequencyShortLabel(item.paymentFrequency)}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
                         </TableCell>
                         <TableCell className="text-slate-600">
                           {item.watcherNames.length > 0

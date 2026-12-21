@@ -4,6 +4,43 @@ import { normalizeOffsets } from "@/lib/validations/category";
 
 export const ID_LAST4_REGEX = /^[A-Za-z0-9]{1,4}$/;
 
+export const PAYMENT_FREQUENCIES = [
+  "one_time",
+  "yearly",
+  "half_yearly",
+  "quarterly",
+  "monthly",
+] as const;
+
+export type PaymentFrequency = (typeof PAYMENT_FREQUENCIES)[number];
+
+export const PAYMENT_FREQUENCY_LABELS: Record<PaymentFrequency, string> = {
+  one_time: "One-time / expiry",
+  yearly: "Yearly",
+  half_yearly: "Half-yearly",
+  quarterly: "Quarterly",
+  monthly: "Monthly",
+};
+
+const optionalAmountSchema = z.preprocess(
+  (value) => {
+    if (value === null || value === undefined) return null;
+    if (typeof value === "string") {
+      const cleaned = value.trim().replaceAll(",", "");
+      if (cleaned === "") return null;
+      return Number(cleaned);
+    }
+    return value;
+  },
+  z
+    .number({ message: "Enter a valid amount in ₹" })
+    .finite("Enter a valid amount in ₹")
+    .positive("Amount must be greater than 0")
+    .max(9_999_999_999.99, "Amount is too large")
+    .transform((n) => Math.round(n * 100) / 100)
+    .nullable()
+);
+
 const optionalDateSchema = z.preprocess((value) => {
   if (typeof value !== "string") return value;
   const trimmed = value.trim();
@@ -78,6 +115,8 @@ export const itemFormSchema = z
     idLast4: optionalIdLast4Schema,
     issueDate: optionalDateSchema,
     expiryDate: makeRequiredDateSchema("Expiry date is required"),
+    amount: optionalAmountSchema.default(null),
+    paymentFrequency: z.enum(PAYMENT_FREQUENCIES).default("one_time"),
     offsetsOverride: optionalOffsetsOverrideSchema,
     notes: optionalNotesSchema,
     watcherMemberIds: z

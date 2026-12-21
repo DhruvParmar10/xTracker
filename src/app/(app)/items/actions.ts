@@ -49,6 +49,8 @@ export async function createItemAction(
         idLast4: data.idLast4,
         issueDate: data.issueDate,
         expiryDate: data.expiryDate,
+        amount: data.amount !== null ? data.amount.toFixed(2) : null,
+        paymentFrequency: data.paymentFrequency,
         offsetsOverride: data.offsetsOverride,
         notes: data.notes,
       })
@@ -99,6 +101,8 @@ export async function updateItemAction(
         idLast4: data.idLast4,
         issueDate: data.issueDate,
         expiryDate: data.expiryDate,
+        amount: data.amount !== null ? data.amount.toFixed(2) : null,
+        paymentFrequency: data.paymentFrequency,
         offsetsOverride: data.offsetsOverride,
         notes: data.notes,
       })

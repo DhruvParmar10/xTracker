@@ -124,6 +124,8 @@ describe("itemFormSchema and renewItemSchema", () => {
       idLast4: "98AB",
       issueDate: "2026-01-01",
       expiryDate: "2027-01-01",
+      amount: "12,573.50",
+      paymentFrequency: "yearly",
       offsetsOverride: "30, 7, 1",
       notes: "Comprehensive policy",
       watcherMemberIds: [watcherId, watcherId],
@@ -135,10 +137,70 @@ describe("itemFormSchema and renewItemSchema", () => {
       idLast4: "98AB",
       issueDate: "2026-01-01",
       expiryDate: "2027-01-01",
+      amount: 12573.5,
+      paymentFrequency: "yearly",
       offsetsOverride: [30, 7, 1],
       notes: "Comprehensive policy",
       watcherMemberIds: [watcherId],
     });
+  });
+
+  it("defaults optional amount to null and paymentFrequency to one_time, rejecting invalid amounts", () => {
+    const parsed = itemFormSchema.parse({
+      title: "Driving licence",
+      ownerMemberId: ownerId,
+      categoryId: "",
+      idLast4: "",
+      issueDate: "",
+      expiryDate: "2030-01-01",
+      amount: "",
+      offsetsOverride: "",
+      notes: "",
+    });
+    expect(parsed.amount).toBeNull();
+    expect(parsed.paymentFrequency).toBe("one_time");
+
+    expect(
+      itemFormSchema.safeParse({
+        title: "LIC Policy",
+        ownerMemberId: ownerId,
+        categoryId: "",
+        idLast4: "",
+        issueDate: "",
+        expiryDate: "2030-01-01",
+        amount: "0",
+        offsetsOverride: "",
+        notes: "",
+      }).success
+    ).toBe(false);
+
+    expect(
+      itemFormSchema.safeParse({
+        title: "LIC Policy",
+        ownerMemberId: ownerId,
+        categoryId: "",
+        idLast4: "",
+        issueDate: "",
+        expiryDate: "2030-01-01",
+        amount: "-500",
+        offsetsOverride: "",
+        notes: "",
+      }).success
+    ).toBe(false);
+
+    expect(
+      itemFormSchema.safeParse({
+        title: "LIC Policy",
+        ownerMemberId: ownerId,
+        categoryId: "",
+        idLast4: "",
+        issueDate: "",
+        expiryDate: "2030-01-01",
+        amount: "abc",
+        offsetsOverride: "",
+        notes: "",
+      }).success
+    ).toBe(false);
   });
 
   it("rejects full ID numbers (>4 chars) and expiry before issue date", () => {

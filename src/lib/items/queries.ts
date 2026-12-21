@@ -10,6 +10,7 @@ import {
   type Member,
 } from "@/db";
 import { HOUSEHOLD_CACHE_TAGS } from "@/lib/cache-tags";
+import type { PaymentFrequency } from "@/lib/validations/item";
 
 export type ItemListRecord = {
   id: string;
@@ -22,6 +23,8 @@ export type ItemListRecord = {
   idLast4: string | null;
   issueDate: string | null;
   expiryDate: string;
+  amount: number | null;
+  paymentFrequency: PaymentFrequency;
   offsetsOverride: number[] | null;
   notes: string | null;
   watcherMemberIds: string[];
@@ -145,6 +148,10 @@ export async function getItemsPageData(): Promise<{
     const watcherNames = watcherMemberIds
       .map((id) => memberNameById.get(id))
       .filter((name): name is string => Boolean(name));
+    const parsedAmount =
+      item.amount !== null && item.amount !== undefined
+        ? Number(item.amount)
+        : null;
 
     return {
       id: item.id,
@@ -161,6 +168,11 @@ export async function getItemsPageData(): Promise<{
       idLast4: item.idLast4,
       issueDate: item.issueDate,
       expiryDate: item.expiryDate,
+      amount:
+        parsedAmount !== null && Number.isFinite(parsedAmount)
+          ? parsedAmount
+          : null,
+      paymentFrequency: item.paymentFrequency,
       offsetsOverride: item.offsetsOverride,
       notes: item.notes,
       watcherMemberIds,
