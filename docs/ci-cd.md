@@ -26,13 +26,16 @@ Under **Vercel Dashboard -> Settings -> Environment Variables** (for **Productio
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (and/or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`)
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `CRON_SECRET` (used by Vercel Cron for `/api/cron/reminders`)
-- `RESEND_API_KEY`
-- `EMAIL_FROM`
+- `GMAIL_USER` and `GMAIL_APP_PASSWORD` _(recommended without a custom domain — emails all owners & watchers for free)_
+- `RESEND_API_KEY` and `EMAIL_FROM` _(alternative if using a verified Resend domain; `EMAIL_PROVIDER=gmail|resend` overrides auto-detection)_
 - `APP_TIMEZONE=Asia/Kolkata`
 - `DRY_RUN_NOTIFICATIONS=false` (once ready for real emails)
 - `APP_URL` _(optional)_ — defaults to `VERCEL_PROJECT_PRODUCTION_URL` on Vercel for dashboard links in emails
 
-### 2b. Enabling Live Resend Emails
+### 2b. Enabling Live Emails (Gmail SMTP or Resend)
+
+- **Gmail SMTP (no domain needed):** Enable 2-Step Verification on your Gmail account, create a 16-character **App Password** at https://myaccount.google.com/apppasswords, and set `GMAIL_USER` + `GMAIL_APP_PASSWORD` in `.env.local` and Vercel. Spaces in the App Password are stripped automatically, and you can send to every household member and watcher.
+- **Resend:** Set `RESEND_API_KEY` and a verified `EMAIL_FROM`. _(Without a verified domain, `onboarding@resend.dev` can only deliver to your own Resend account email address.)_
 
 1. Before flipping `DRY_RUN_NOTIFICATIONS=false`, remove any prior dry-run rows so real reminders aren't skipped by deduplication:
    ```sql
@@ -42,7 +45,6 @@ Under **Vercel Dashboard -> Settings -> Environment Variables** (for **Productio
    ```bash
    curl -H "Authorization: Bearer $CRON_SECRET" https://<your-vercel-domain>/api/cron/reminders
    ```
-   _(If you use Resend's `onboarding@resend.dev` sender before verifying a domain, Resend will only deliver to your own Resend account email address.)_
 
 ### 3. Update Supabase Auth URLs
 

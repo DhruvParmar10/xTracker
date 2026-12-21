@@ -15,6 +15,30 @@ const optionalNonEmpty = z.preprocess(
   z.string().min(1).optional()
 );
 
+const optionalEmailProvider = z.preprocess(
+  (value) =>
+    typeof value === "string" && value.trim() === ""
+      ? undefined
+      : typeof value === "string"
+        ? value.trim().toLowerCase()
+        : value,
+  z.enum(["gmail", "resend"]).optional()
+);
+
+function resolveEmailProvider(data: {
+  EMAIL_PROVIDER?: "gmail" | "resend";
+  GMAIL_USER?: string;
+  GMAIL_APP_PASSWORD?: string;
+}): "gmail" | "resend" {
+  if (data.EMAIL_PROVIDER) {
+    return data.EMAIL_PROVIDER;
+  }
+  if (data.GMAIL_USER || data.GMAIL_APP_PASSWORD) {
+    return "gmail";
+  }
+  return "resend";
+}
+
 export const clientEnvSchema = z
   .object({
     NEXT_PUBLIC_SUPABASE_URL: z.url(),
@@ -51,8 +75,11 @@ export const serverEnvSchema = z
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: optionalNonEmpty,
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
     CRON_SECRET: z.string().min(1),
-    RESEND_API_KEY: z.string().min(1),
-    EMAIL_FROM: z.string().min(1),
+    EMAIL_PROVIDER: optionalEmailProvider,
+    GMAIL_USER: optionalNonEmpty,
+    GMAIL_APP_PASSWORD: optionalNonEmpty,
+    RESEND_API_KEY: optionalNonEmpty,
+    EMAIL_FROM: optionalNonEmpty,
     APP_TIMEZONE: z
       .string()
       .min(1)
@@ -92,9 +119,42 @@ export const serverEnvSchema = z
           'DRY_RUN_NOTIFICATIONS must be explicitly "true" or "false" in production',
       });
     }
+    const provider = resolveEmailProvider(data);
+    if (provider === "gmail") {
+      if (!data.GMAIL_USER) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["GMAIL_USER"],
+          message: "GMAIL_USER is required when using Gmail SMTP",
+        });
+      }
+      if (!data.GMAIL_APP_PASSWORD) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["GMAIL_APP_PASSWORD"],
+          message: "GMAIL_APP_PASSWORD is required when using Gmail SMTP",
+        });
+      }
+    } else {
+      if (!data.RESEND_API_KEY) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["RESEND_API_KEY"],
+          message: "RESEND_API_KEY is required when using Resend",
+        });
+      }
+      if (!data.EMAIL_FROM) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["EMAIL_FROM"],
+          message: "EMAIL_FROM is required when using Resend",
+        });
+      }
+    }
   })
   .transform((data) => ({
     ...data,
+    emailProvider: resolveEmailProvider(data),
     supabasePublicKey: (data.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
       data.NEXT_PUBLIC_SUPABASE_ANON_KEY) as string,
     DRY_RUN_NOTIFICATIONS:
@@ -151,6 +211,9 @@ export const emailEnvSchema = z
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
+    EMAIL_PROVIDER: optionalEmailProvider,
+    GMAIL_USER: optionalNonEmpty,
+    GMAIL_APP_PASSWORD: optionalNonEmpty,
     RESEND_API_KEY: optionalNonEmpty,
     EMAIL_FROM: optionalNonEmpty,
     DRY_RUN_NOTIFICATIONS: z.enum(["true", "false"]).optional(),
@@ -171,26 +234,54 @@ export const emailEnvSchema = z
       data.DRY_RUN_NOTIFICATIONS !== undefined
         ? data.DRY_RUN_NOTIFICATIONS === "true"
         : data.NODE_ENV !== "production";
+    const provider = resolveEmailProvider(data);
     if (!dryRun) {
-      if (!data.RESEND_API_KEY) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["RESEND_API_KEY"],
-          message:
-            "RESEND_API_KEY is required when DRY_RUN_NOTIFICATIONS is false",
-        });
-      }
-      if (!data.EMAIL_FROM) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["EMAIL_FROM"],
-          message: "EMAIL_FROM is required when DRY_RUN_NOTIFICATIONS is false",
-        });
+      if (provider === "gmail") {
+        if (!data.GMAIL_USER) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["GMAIL_USER"],
+            message:
+              "GMAIL_USER is required when using Gmail SMTP and DRY_RUN_NOTIFICATIONS is false",
+          });
+        } else if (!z.email().safeParse(data.GMAIL_USER).success) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["GMAIL_USER"],
+            message: "GMAIL_USER must be a valid email address",
+          });
+        }
+        if (!data.GMAIL_APP_PASSWORD) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["GMAIL_APP_PASSWORD"],
+            message:
+              "GMAIL_APP_PASSWORD is required when using Gmail SMTP and DRY_RUN_NOTIFICATIONS is false",
+          });
+        }
+      } else {
+        if (!data.RESEND_API_KEY) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["RESEND_API_KEY"],
+            message:
+              "RESEND_API_KEY is required when using Resend and DRY_RUN_NOTIFICATIONS is false",
+          });
+        }
+        if (!data.EMAIL_FROM) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["EMAIL_FROM"],
+            message:
+              "EMAIL_FROM is required when using Resend and DRY_RUN_NOTIFICATIONS is false",
+          });
+        }
       }
     }
   })
   .transform((data) => ({
     ...data,
+    provider: resolveEmailProvider(data),
     DRY_RUN_NOTIFICATIONS:
       data.DRY_RUN_NOTIFICATIONS !== undefined
         ? data.DRY_RUN_NOTIFICATIONS === "true"

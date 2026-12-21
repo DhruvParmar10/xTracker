@@ -1,3 +1,4 @@
+import nodemailer from "nodemailer";
 import { Resend } from "resend";
 import { formatDisplayDate } from "@/lib/dates";
 import { getEmailEnv } from "@/lib/env";
@@ -50,6 +51,18 @@ type ResendLike = {
     }>;
   };
 };
+
+type SmtpTransporterLike = {
+  sendMail: (payload: {
+    from: string;
+    to: string;
+    subject: string;
+    text: string;
+    html?: string;
+  }) => Promise<{ messageId?: string }>;
+};
+
+export type EmailProvider = "gmail" | "resend";
 
 function escapeHtml(value: string): string {
   return value
@@ -381,8 +394,19 @@ export function buildCronFailureEmail(
   };
 }
 
+function resolveGmailFrom(gmailUser: string, configuredFrom?: string): string {
+  const trimmed = configuredFrom?.trim();
+  if (trimmed && trimmed.toLowerCase().includes(gmailUser.toLowerCase())) {
+    return trimmed;
+  }
+  return `Family Tracker <${gmailUser}>`;
+}
+
 /**
- * Send an email via Resend, or log the message when `DRY_RUN_NOTIFICATIONS` is true.
+ * Send an email via Gmail SMTP (`nodemailer`) or Resend, or log the message
+ * when `DRY_RUN_NOTIFICATIONS` is true.
+ * Auto-selects Gmail when `GMAIL_USER` + `GMAIL_APP_PASSWORD` are configured
+ * (unless `EMAIL_PROVIDER` is explicitly set).
  */
 export async function sendEmail(
   input: {
@@ -393,23 +417,37 @@ export async function sendEmail(
   },
   options?: {
     dryRun?: boolean;
+    provider?: EmailProvider;
     apiKey?: string;
     from?: string;
+    gmailUser?: string;
+    gmailAppPassword?: string;
     resendClient?: ResendLike;
+    smtpTransporter?: SmtpTransporterLike;
   }
 ): Promise<SendEmailResult> {
   let dryRun = options?.dryRun;
+  let provider = options?.provider;
   let apiKey = options?.apiKey;
   let from = options?.from;
+  let gmailUser = options?.gmailUser;
+  let gmailAppPassword = options?.gmailAppPassword;
+
+  const hasInjectedClient = Boolean(
+    options?.resendClient || options?.smtpTransporter
+  );
 
   if (
     dryRun === undefined ||
-    (!dryRun && (!apiKey || !from) && !options?.resendClient)
+    (!dryRun && !hasInjectedClient && (!provider || (!apiKey && !gmailUser)))
   ) {
     const env = getEmailEnv();
     dryRun = dryRun ?? env.DRY_RUN_NOTIFICATIONS;
+    provider = provider ?? env.provider;
     apiKey = apiKey ?? env.RESEND_API_KEY;
     from = from ?? env.EMAIL_FROM;
+    gmailUser = gmailUser ?? env.GMAIL_USER;
+    gmailAppPassword = gmailAppPassword ?? env.GMAIL_APP_PASSWORD;
   }
 
   if (dryRun) {
@@ -418,6 +456,58 @@ export async function sendEmail(
       text: input.text,
     });
     return { ok: true, providerMsgId: "dry-run", dryRun: true };
+  }
+
+  const effectiveProvider: EmailProvider =
+    provider ??
+    (options?.smtpTransporter || (gmailUser && gmailAppPassword)
+      ? "gmail"
+      : "resend");
+
+  if (effectiveProvider === "gmail") {
+    if (!options?.smtpTransporter && (!gmailUser || !gmailAppPassword)) {
+      return {
+        ok: false,
+        error: "GMAIL_USER and GMAIL_APP_PASSWORD are not configured",
+      };
+    }
+
+    const sender = gmailUser
+      ? resolveGmailFrom(gmailUser, from)
+      : (from ?? "Family Tracker");
+    const transporter =
+      options?.smtpTransporter ??
+      nodemailer.createTransport({
+        service: "gmail",
+        auth: {
+          user: gmailUser,
+          pass: (gmailAppPassword ?? "").replace(/\s+/g, ""),
+        },
+      });
+
+    try {
+      const info = await transporter.sendMail({
+        from: sender,
+        to: input.to,
+        subject: input.subject,
+        text: input.text,
+        ...(input.html ? { html: input.html } : {}),
+      });
+
+      return {
+        ok: true,
+        providerMsgId: info.messageId || "gmail-sent",
+        dryRun: false,
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to send email via Gmail SMTP",
+      };
+    }
   }
 
   if (!from) {

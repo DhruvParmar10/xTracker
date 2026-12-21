@@ -235,4 +235,59 @@ describe("sendEmail", () => {
 
     expect(result).toEqual({ ok: false, error: "Invalid sender" });
   });
+
+  it("sends via Gmail SMTP and ignores mismatched Resend sender addresses", async () => {
+    const sendMail = vi.fn().mockResolvedValue({ messageId: "<msg-42@gmail>" });
+
+    const result = await sendEmail(
+      {
+        to: "watcher@example.com",
+        subject: "[Reminder] Passport",
+        text: "Body text",
+        html: "<p>Body text</p>",
+      },
+      {
+        dryRun: false,
+        provider: "gmail",
+        gmailUser: "family@gmail.com",
+        gmailAppPassword: "abcd efgh ijkl mnop",
+        from: "Family Tracker <onboarding@resend.dev>",
+        smtpTransporter: { sendMail },
+      }
+    );
+
+    expect(sendMail).toHaveBeenCalledWith({
+      from: "Family Tracker <family@gmail.com>",
+      to: "watcher@example.com",
+      subject: "[Reminder] Passport",
+      text: "Body text",
+      html: "<p>Body text</p>",
+    });
+    expect(result).toEqual({
+      ok: true,
+      providerMsgId: "<msg-42@gmail>",
+      dryRun: false,
+    });
+  });
+
+  it("returns ok: false when Gmail SMTP throws", async () => {
+    const sendMail = vi.fn().mockRejectedValue(new Error("Invalid login"));
+
+    const result = await sendEmail(
+      {
+        to: "watcher@example.com",
+        subject: "Test",
+        text: "Test",
+      },
+      {
+        dryRun: false,
+        provider: "gmail",
+        gmailUser: "family@gmail.com",
+        gmailAppPassword: "bad",
+        smtpTransporter: { sendMail },
+      }
+    );
+
+    expect(result).toEqual({ ok: false, error: "Invalid login" });
+  });
 });

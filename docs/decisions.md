@@ -41,6 +41,7 @@
 4. **HTML emails with escaped fields & auto-resolved dashboard link**: `buildReminderEmail` and `buildCronFailureEmail` emit both plain-text and HTML bodies (escaping all interpolated strings and stripping `••<Last4>` suffixes per Rule 6). Links resolve from optional `APP_URL`, falling back to Vercel's `VERCEL_PROJECT_PRODUCTION_URL`.
 5. **Cron failure logging and best-effort admin alerts**: Failed sends are logged server-side without recipient email addresses or ID digits. Whenever a reminder run records `failed > 0` or throws inside `GET /api/cron/reminders`, a best-effort summary email is sent to admins with an email address (still respecting `DRY_RUN_NOTIFICATIONS`).
 6. **Item notes in reminder emails**: `items.notes` is included in both plain-text and HTML reminder emails (`formatNotesHtml` escapes HTML, preserves line breaks, and turns `http(s)` URLs into clickable links). Members should avoid storing full ID numbers inside `notes` (Rule 6).
+7. **Gmail SMTP provider alongside Resend**: `sendEmail()` supports Gmail SMTP via `nodemailer` (`GMAIL_USER` + `GMAIL_APP_PASSWORD`, spaces stripped) so a single household without a custom domain can email multiple owners and watchers for free. Provider defaults to `"gmail"` when Gmail credentials are present (or `"resend"` otherwise), with optional `EMAIL_PROVIDER` override. When sending via Gmail, any non-matching `EMAIL_FROM` (such as Resend's `onboarding@resend.dev`) is ignored in favor of `Family Tracker <${GMAIL_USER}>`.
 
 ## Phase 5: PWA
 

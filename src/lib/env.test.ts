@@ -146,5 +146,27 @@ describe("env validation", () => {
         DRY_RUN_NOTIFICATIONS: "false",
       })
     ).toThrow(/RESEND_API_KEY/);
+
+    expect(
+      parseEmailEnv({
+        NODE_ENV: "production",
+        DRY_RUN_NOTIFICATIONS: "false",
+        GMAIL_USER: "family@gmail.com",
+        GMAIL_APP_PASSWORD: "abcd efgh ijkl mnop",
+      })
+    ).toMatchObject({
+      provider: "gmail",
+      DRY_RUN_NOTIFICATIONS: false,
+      GMAIL_USER: "family@gmail.com",
+    });
+
+    expect(() =>
+      parseEmailEnv({
+        NODE_ENV: "production",
+        DRY_RUN_NOTIFICATIONS: "false",
+        EMAIL_PROVIDER: "gmail",
+        GMAIL_USER: "family@gmail.com",
+      })
+    ).toThrow(/GMAIL_APP_PASSWORD/);
   });
 });
