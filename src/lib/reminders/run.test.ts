@@ -92,6 +92,43 @@ describe("runReminders", () => {
     ]);
   });
 
+  it("passes item notes into delivered reminder emails", async () => {
+    const sendEmailFn = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      providerMsgId: "msg_notes",
+      dryRun: false,
+    });
+
+    await runReminders({
+      today: "2026-06-01",
+      dryRun: false,
+      loadData: async () => ({
+        ...sampleData,
+        items: [
+          {
+            ...sampleData.items[0],
+            notes: "Portal: https://www.passportindia.gov.in",
+          },
+        ],
+        watchers: [],
+        sentLog: [],
+      }),
+      sendEmailFn,
+      recordAttempt: async () => {},
+    });
+
+    expect(sendEmailFn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: expect.stringContaining(
+          "Portal: https://www.passportindia.gov.in"
+        ),
+        html: expect.stringContaining(
+          'href="https://www.passportindia.gov.in"'
+        ),
+      })
+    );
+  });
+
   it("logs failed status without incrementing sent when email delivery fails", async () => {
     const recorded: Array<{
       memberId: string;

@@ -3,6 +3,7 @@ import {
   buildCronFailureEmail,
   buildReminderEmail,
   buildTestReminderEmail,
+  formatNotesHtml,
   resolveAppUrl,
   sendEmail,
 } from "@/lib/notify/email";
@@ -82,6 +83,37 @@ describe("buildReminderEmail", () => {
       'href="https://tracker.example.com/dashboard"'
     );
     expect(email.text).toContain("https://tracker.example.com/dashboard");
+    expect(email.html).not.toContain(">Notes<");
+  });
+
+  it("includes notes with preserved newlines and clickable safe links", () => {
+    const email = buildReminderEmail({
+      itemTitle: "Dhruv · Passport",
+      categoryName: "Passport",
+      ownerName: "Dhruv",
+      expiryDate: "2027-03-21",
+      daysLeft: 90,
+      kind: "upcoming",
+      notes:
+        "Renew online at https://www.passportindia.gov.in.\nBring <original> docs & photos.\njavascript:alert(1)",
+    });
+
+    expect(email.text).toContain(
+      "Notes:\nRenew online at https://www.passportindia.gov.in."
+    );
+    expect(email.html).toContain(
+      '<a href="https://www.passportindia.gov.in" target="_blank" rel="noopener noreferrer"'
+    );
+    expect(email.html).toContain("</a>.");
+    expect(email.html).toContain("Bring &lt;original&gt; docs &amp; photos.");
+    expect(email.html).toContain("<br />");
+    expect(email.html).not.toContain('href="javascript:');
+  });
+});
+
+describe("formatNotesHtml", () => {
+  it("returns empty string for blank notes", () => {
+    expect(formatNotesHtml("   ")).toBe("");
   });
 });
 

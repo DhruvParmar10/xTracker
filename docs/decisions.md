@@ -41,6 +41,7 @@
 4. **Test reminder privacy**: The admin `"Send test reminder"` button sends exclusively to the currently signed-in admin's email and does not write a synthetic item row to `notification_logs`.
 5. **HTML emails with escaped fields & auto-resolved dashboard link**: `buildReminderEmail`, `buildTestReminderEmail`, and `buildCronFailureEmail` emit both plain-text and HTML bodies (escaping all interpolated strings and stripping `••<Last4>` suffixes per Rule 6). Links resolve from optional `APP_URL`, falling back to Vercel's `VERCEL_PROJECT_PRODUCTION_URL`.
 6. **Cron failure logging and best-effort admin alerts**: Failed sends are logged server-side without recipient email addresses or ID digits. Whenever a reminder run records `failed > 0` or throws inside `GET /api/cron/reminders`, a best-effort summary email is sent to admins with an email address (still respecting `DRY_RUN_NOTIFICATIONS`).
+7. **Item notes in reminder emails**: `items.notes` is included in both plain-text and HTML reminder emails (`formatNotesHtml` escapes HTML, preserves line breaks, and turns `http(s)` URLs into clickable links). Members should avoid storing full ID numbers inside `notes` (Rule 6).
 
 ## Phase 5: PWA
 

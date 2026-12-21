@@ -10,6 +10,7 @@ export type ReminderEmailInput = {
   expiryDate: string;
   daysLeft: number;
   kind: "upcoming" | "expired";
+  notes?: string | null;
   appUrl?: string | null;
 };
 
@@ -99,6 +100,44 @@ export function resolveAppUrl(
   return null;
 }
 
+const URL_IN_TEXT_RE = /https?:\/\/[^\s<>"']+/gi;
+
+/**
+ * Escape plain-text notes for HTML email, preserve line breaks,
+ * and convert valid `http(s)` URLs into clickable links.
+ */
+export function formatNotesHtml(notes: string): string {
+  const trimmed = notes.trim();
+  if (!trimmed) {
+    return "";
+  }
+
+  let result = "";
+  let lastIndex = 0;
+
+  for (const match of trimmed.matchAll(URL_IN_TEXT_RE)) {
+    const start = match.index ?? 0;
+    const rawMatch = match[0];
+    result += escapeHtml(trimmed.slice(lastIndex, start));
+
+    const cleanUrl = rawMatch.replace(/[.,);:!?]+$/, "");
+    const trailing = rawMatch.slice(cleanUrl.length);
+    const safeUrl = sanitizeSafeAppUrl(cleanUrl);
+
+    if (safeUrl) {
+      const escapedHref = escapeHtml(cleanUrl);
+      result += `<a href="${escapedHref}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8;text-decoration:underline;word-break:break-all;">${escapedHref}</a>${escapeHtml(trailing)}`;
+    } else {
+      result += escapeHtml(rawMatch);
+    }
+
+    lastIndex = start + rawMatch.length;
+  }
+
+  result += escapeHtml(trimmed.slice(lastIndex));
+  return result.replace(/\r?\n/g, "<br />");
+}
+
 function renderEmailShell(input: {
   badgeLabel: string;
   badgeBg: string;
@@ -106,6 +145,7 @@ function renderEmailShell(input: {
   heading: string;
   intro: string;
   rows: { label: string; value: string }[];
+  notes?: string | null;
   footerNote: string;
   ctaLabel?: string;
   ctaUrl?: string | null;
@@ -119,6 +159,14 @@ function renderEmailShell(input: {
       </tr>`
     )
     .join("");
+
+  const formattedNotesHtml = input.notes ? formatNotesHtml(input.notes) : "";
+  const notesHtml = formattedNotesHtml
+    ? `<div style="margin-top:18px;padding:14px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#64748b;margin-bottom:6px;">Notes</div>
+        <div style="font-size:13px;line-height:1.55;color:#1e293b;">${formattedNotesHtml}</div>
+      </div>`
+    : "";
 
   const safeCtaUrl = sanitizeSafeAppUrl(input.ctaUrl);
   const ctaHtml =
@@ -141,6 +189,7 @@ function renderEmailShell(input: {
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #f1f5f9;">
             ${rowsHtml}
           </table>
+          ${notesHtml}
           ${ctaHtml}
           <p style="margin:24px 0 0 0;font-size:12px;line-height:1.5;color:#64748b;">${escapeHtml(input.footerNote)}</p>
         </td>
@@ -160,6 +209,8 @@ export function buildReminderEmail(input: ReminderEmailInput): EmailContent {
     : "";
   const safeTitle = stripIdSuffixForNotification(input.itemTitle);
   const formattedExpiryDate = formatDisplayDate(input.expiryDate);
+  const trimmedNotes = input.notes?.trim() || "";
+  const notesBlock = trimmedNotes ? `\n\nNotes:\n${trimmedNotes}` : "";
   const dashboardUrl = sanitizeSafeAppUrl(input.appUrl)
     ? `${sanitizeSafeAppUrl(input.appUrl)}/dashboard`
     : null;
@@ -185,7 +236,7 @@ export function buildReminderEmail(input: ReminderEmailInput): EmailContent {
         ``,
         `Item: ${safeTitle}`,
         `${categoryLine}Owner: ${input.ownerName}`,
-        `Expired on: ${formattedExpiryDate} (${overdueDays} ${dayWord} overdue)`,
+        `Expired on: ${formattedExpiryDate} (${overdueDays} ${dayWord} overdue)${notesBlock}`,
         ``,
         `${footerNote}${linkLine}`,
       ].join("\n"),
@@ -202,6 +253,7 @@ export function buildReminderEmail(input: ReminderEmailInput): EmailContent {
             value: `${formattedExpiryDate} (${overdueDays} ${dayWord} overdue)`,
           },
         ],
+        notes: trimmedNotes || null,
         ctaLabel: "Open dashboard",
         ctaUrl: dashboardUrl,
         footerNote,
@@ -218,7 +270,7 @@ export function buildReminderEmail(input: ReminderEmailInput): EmailContent {
         ``,
         `Item: ${safeTitle}`,
         `${categoryLine}Owner: ${input.ownerName}`,
-        `Expires today: ${formattedExpiryDate}`,
+        `Expires today: ${formattedExpiryDate}${notesBlock}`,
         ``,
         `${footerNote}${linkLine}`,
       ].join("\n"),
@@ -229,6 +281,7 @@ export function buildReminderEmail(input: ReminderEmailInput): EmailContent {
         heading: safeTitle,
         intro: `This item expires today (${formattedExpiryDate}).`,
         rows: [...rows, { label: "Expires on", value: formattedExpiryDate }],
+        notes: trimmedNotes || null,
         ctaLabel: "Open dashboard",
         ctaUrl: dashboardUrl,
         footerNote,
@@ -247,7 +300,7 @@ export function buildReminderEmail(input: ReminderEmailInput): EmailContent {
       ``,
       `Item: ${safeTitle}`,
       `${categoryLine}Owner: ${input.ownerName}`,
-      `Expires on: ${formattedExpiryDate} (${input.daysLeft} ${dayWord} left)`,
+      `Expires on: ${formattedExpiryDate} (${input.daysLeft} ${dayWord} left)${notesBlock}`,
       ``,
       `${footerNote}${linkLine}`,
     ].join("\n"),
@@ -264,6 +317,7 @@ export function buildReminderEmail(input: ReminderEmailInput): EmailContent {
           value: `${formattedExpiryDate} (${input.daysLeft} ${dayWord} left)`,
         },
       ],
+      notes: trimmedNotes || null,
       ctaLabel: "Open dashboard",
       ctaUrl: dashboardUrl,
       footerNote,
