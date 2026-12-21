@@ -14,13 +14,6 @@ export type ReminderEmailInput = {
   appUrl?: string | null;
 };
 
-export type TestReminderEmailInput = {
-  memberName: string;
-  today: string;
-  timeZone: string;
-  appUrl?: string | null;
-};
-
 export type CronFailureEmailInput = {
   today: string;
   timeZone: string;
@@ -318,42 +311,6 @@ export function buildReminderEmail(input: ReminderEmailInput): EmailContent {
         },
       ],
       notes: trimmedNotes || null,
-      ctaLabel: "Open dashboard",
-      ctaUrl: dashboardUrl,
-      footerNote,
-    }),
-  };
-}
-
-/** Build the admin test reminder email content. */
-export function buildTestReminderEmail(
-  input: TestReminderEmailInput
-): EmailContent {
-  const formattedToday = formatDisplayDate(input.today);
-  const dashboardUrl = sanitizeSafeAppUrl(input.appUrl)
-    ? `${sanitizeSafeAppUrl(input.appUrl)}/dashboard`
-    : null;
-  const linkLine = dashboardUrl ? `\nOpen dashboard: ${dashboardUrl}` : "";
-  const footerNote = "Your Resend email reminder configuration is working.";
-
-  return {
-    subject: "[Test] Family Expiry Tracker email reminder",
-    text: [
-      `Hello ${input.memberName},`,
-      ``,
-      `This is a test reminder triggered from Family Expiry Tracker on ${formattedToday} (${input.timeZone}).`,
-      `${footerNote}${linkLine}`,
-    ].join("\n"),
-    html: renderEmailShell({
-      badgeLabel: "Test email",
-      badgeBg: "#dbeafe",
-      badgeColor: "#1e40af",
-      heading: "Email reminders are working",
-      intro: `Hello ${input.memberName}, this test message confirms your app can send email reminders via Resend.`,
-      rows: [
-        { label: "Date", value: formattedToday },
-        { label: "Time zone", value: input.timeZone },
-      ],
       ctaLabel: "Open dashboard",
       ctaUrl: dashboardUrl,
       footerNote,

@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowRightIcon,
   CalendarClockIcon,
-  MailIcon,
   PencilIcon,
   PlusIcon,
   RefreshCwIcon,
@@ -38,7 +37,6 @@ import type {
   MemberOption,
 } from "@/lib/items/queries";
 import { cn } from "cn";
-import { sendTestReminderAction } from "./actions";
 
 type DashboardClientProps = {
   items: ItemListRecord[];
@@ -71,19 +69,6 @@ export function DashboardClient({
     kind: "success" | "error";
     text: string;
   } | null>(null);
-  const [isTestPending, startTestTransition] = useTransition();
-
-  function handleSendTestReminder() {
-    setBanner(null);
-    startTestTransition(async () => {
-      const result = await sendTestReminderAction();
-      if (!result.ok) {
-        setBanner({ kind: "error", text: result.error });
-        return;
-      }
-      setBanner({ kind: "success", text: result.message });
-    });
-  }
 
   const activeItems = items;
 
@@ -223,18 +208,6 @@ export function DashboardClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {isAdmin ? (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isTestPending}
-              onClick={handleSendTestReminder}
-              className="rounded-full border-slate-200/90 bg-white hover:bg-slate-50"
-            >
-              <MailIcon />
-              {isTestPending ? "Sending test…" : "Send test reminder"}
-            </Button>
-          ) : null}
           <Button
             onClick={() => {
               setEditingItem(null);

@@ -38,8 +38,7 @@ Under **Vercel Dashboard -> Settings -> Environment Variables** (for **Productio
    ```sql
    DELETE FROM notification_logs WHERE provider_msg_id = 'dry-run';
    ```
-2. Trigger a manual test via the **Send test reminder** button on `/dashboard` (admin only).
-3. Test the cron endpoint manually against local or production:
+2. Test the cron endpoint manually against local or production:
    ```bash
    curl -H "Authorization: Bearer $CRON_SECRET" https://<your-vercel-domain>/api/cron/reminders
    ```

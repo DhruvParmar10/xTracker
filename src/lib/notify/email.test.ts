@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import {
   buildCronFailureEmail,
   buildReminderEmail,
-  buildTestReminderEmail,
   formatNotesHtml,
   resolveAppUrl,
   sendEmail,
@@ -117,23 +116,7 @@ describe("formatNotesHtml", () => {
   });
 });
 
-describe("test and cron failure email builders", () => {
-  it("builds a test reminder email with formatted date", () => {
-    const email = buildTestReminderEmail({
-      memberName: "Dhruv",
-      today: "2026-12-21",
-      timeZone: "Asia/Kolkata",
-      appUrl: "https://tracker.example.com",
-    });
-
-    expect(email.subject).toBe("[Test] Family Expiry Tracker email reminder");
-    expect(email.text).toContain("21-12-2026");
-    expect(email.html).toContain("Email reminders are working");
-    expect(email.html).toContain(
-      'href="https://tracker.example.com/dashboard"'
-    );
-  });
-
+describe("cron failure email builder", () => {
   it("builds a cron failure summary email without ID suffixes", () => {
     const email = buildCronFailureEmail({
       today: "2026-12-21",
