@@ -100,8 +100,8 @@ export function FyTrackerTable({
   const isCurrentFy = matrix.fyStartYear === currentFyStartYear;
 
   return (
-    <Card className="gap-0 overflow-hidden rounded-2xl border-slate-200/80 bg-white py-0 shadow-xs">
-      <CardHeader className="flex flex-col gap-3 border-b border-slate-100 px-5 py-3.5 lg:flex-row lg:items-center lg:justify-between">
+    <Card className="flex h-full flex-col gap-0 overflow-hidden rounded-2xl border-slate-200/80 bg-white py-0 shadow-xs">
+      <CardHeader className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <CardTitle className="font-heading text-lg font-semibold text-slate-950">
             {matrix.fyLabel} Tracker
@@ -170,20 +170,20 @@ export function FyTrackerTable({
         </div>
       </CardHeader>
 
-      <CardContent className="p-0">
+      <CardContent className="flex flex-1 flex-col p-0">
         {matrix.people.length === 0 ? (
-          <div className="px-6 py-12 text-center text-sm text-slate-500">
+          <div className="flex flex-1 items-center justify-center px-6 py-16 text-center text-sm text-slate-500">
             No household members added yet.
           </div>
         ) : (
-          <div className="relative w-full overflow-x-auto">
-            <table className="w-full min-w-[970px] table-fixed border-collapse text-xs">
+          <div className="relative flex w-full flex-1 flex-col overflow-x-auto">
+            <table className="h-full w-full min-w-[970px] table-fixed border-collapse text-[13px]">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-100/80 text-[10px] font-semibold tracking-wider text-slate-600 uppercase">
-                  <th className="sticky left-0 z-20 w-9 border-r border-slate-200/80 bg-slate-100 px-1 py-2.5 text-center">
+                <tr className="h-11 border-b border-slate-200 bg-slate-100/80 text-[11px] font-semibold tracking-wider text-slate-600 uppercase">
+                  <th className="sticky left-0 z-20 w-9 border-r border-slate-200/80 bg-slate-100 px-1 py-3 text-center">
                     Sr
                   </th>
-                  <th className="sticky left-9 z-20 w-[210px] border-r border-slate-200 bg-slate-100 px-3 py-2.5 text-left shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]">
+                  <th className="sticky left-9 z-20 w-[210px] border-r border-slate-200 bg-slate-100 px-3 py-3 text-left shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]">
                     Name
                   </th>
                   {matrix.months.map((slot) => {
@@ -193,7 +193,7 @@ export function FyTrackerTable({
                         key={slot.monthKey}
                         title={`${slot.label} ${slot.year}`}
                         className={cn(
-                          "border-r border-slate-200/70 px-1.5 py-2.5 text-right whitespace-nowrap",
+                          "border-r border-slate-200/70 px-1.5 py-3 text-right whitespace-nowrap",
                           isCurrent && "bg-blue-100/80 text-blue-900"
                         )}
                       >
@@ -209,7 +209,7 @@ export function FyTrackerTable({
                       </th>
                     );
                   })}
-                  <th className="sticky right-0 z-20 w-[84px] border-l border-slate-200 bg-slate-100 px-2.5 py-2.5 text-right shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.08)]">
+                  <th className="sticky right-0 z-20 w-[92px] border-l border-slate-200 bg-slate-100 px-3 py-3 text-right shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.08)]">
                     Total (₹)
                   </th>
                 </tr>
@@ -235,7 +235,7 @@ export function FyTrackerTable({
                       >
                         <td
                           className={cn(
-                            "sticky left-0 z-10 border-r border-slate-200/80 px-2 py-2.5 text-center font-mono text-[11px] tabular-nums",
+                            "sticky left-0 z-10 border-r border-slate-200/80 px-2 py-5 text-center font-mono text-xs tabular-nums",
                             hasItems
                               ? "bg-white text-slate-500 group-hover:bg-blue-50/40"
                               : "bg-slate-50 text-slate-400"
@@ -246,7 +246,7 @@ export function FyTrackerTable({
 
                         <td
                           className={cn(
-                            "sticky left-9 z-10 border-r border-slate-200 px-3 py-2.5 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.06)]",
+                            "sticky left-9 z-10 border-r border-slate-200 px-3.5 py-5 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.06)]",
                             hasItems
                               ? "bg-white group-hover:bg-blue-50/40"
                               : "bg-slate-50"
@@ -265,7 +265,7 @@ export function FyTrackerTable({
                               )}
                               <span
                                 className={cn(
-                                  "truncate font-semibold",
+                                  "truncate text-sm font-semibold",
                                   hasItems
                                     ? "text-slate-900"
                                     : "font-medium text-slate-400"
@@ -318,7 +318,7 @@ export function FyTrackerTable({
                                   : undefined
                               }
                               className={cn(
-                                "border-r border-slate-100 px-1.5 py-2.5 text-right align-middle font-mono tabular-nums",
+                                "border-r border-slate-100 px-1.5 py-5 text-right align-middle font-mono text-[13px] tabular-nums",
                                 isCurrent && !urgencyBg && "bg-blue-50/40",
                                 urgencyBg
                               )}
@@ -343,7 +343,7 @@ export function FyTrackerTable({
                                             <span
                                               key={`${entry.itemId}-${slot.monthKey}`}
                                               className={cn(
-                                                "inline-flex items-center rounded border px-1 py-0.5 font-sans text-[9px] leading-none font-semibold",
+                                                "inline-flex items-center rounded border px-1.5 py-0.5 font-sans text-[10px] leading-none font-semibold",
                                                 entry.band === "red"
                                                   ? "border-red-200 bg-red-100 text-red-700"
                                                   : entry.band === "amber"
@@ -378,7 +378,7 @@ export function FyTrackerTable({
 
                         <td
                           className={cn(
-                            "sticky right-0 z-10 border-l border-slate-200 px-3 py-2.5 text-right font-mono font-bold tabular-nums shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.06)]",
+                            "sticky right-0 z-10 border-l border-slate-200 px-3 py-5 text-right font-mono text-[13px] font-bold tabular-nums shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.06)]",
                             hasItems
                               ? "bg-white text-slate-950 group-hover:bg-blue-50/40"
                               : "bg-slate-50 text-slate-400"
@@ -410,11 +410,11 @@ export function FyTrackerTable({
                                 key={item.id}
                                 className="group/sub border-b border-slate-100 bg-slate-50/70 transition-colors hover:bg-blue-50/35"
                               >
-                                <td className="sticky left-0 z-10 border-r border-slate-200/70 bg-slate-50 px-2 py-2 text-center text-[10px] text-slate-400 group-hover/sub:bg-blue-50/35">
+                                <td className="sticky left-0 z-10 border-r border-slate-200/70 bg-slate-50 px-2 py-3 text-center text-xs text-slate-400 group-hover/sub:bg-blue-50/35">
                                   ↳
                                 </td>
 
-                                <td className="sticky left-9 z-10 border-r border-slate-200 bg-slate-50 px-2.5 py-2 pl-3.5 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.05)] group-hover/sub:bg-blue-50/35">
+                                <td className="sticky left-9 z-10 border-r border-slate-200 bg-slate-50 px-2.5 py-3 pl-3.5 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.05)] group-hover/sub:bg-blue-50/35">
                                   <div className="flex items-center justify-between gap-1.5">
                                     <button
                                       type="button"
@@ -424,13 +424,13 @@ export function FyTrackerTable({
                                     >
                                       <span
                                         className={cn(
-                                          "flex size-5 shrink-0 items-center justify-center rounded-md",
+                                          "flex size-6 shrink-0 items-center justify-center rounded-md",
                                           visual.tileClass
                                         )}
                                       >
-                                        <Icon className="size-3" />
+                                        <Icon className="size-3.5" />
                                       </span>
-                                      <span className="line-clamp-2 text-[11px] leading-tight font-medium text-slate-700 hover:text-primary">
+                                      <span className="line-clamp-2 text-xs leading-snug font-medium text-slate-700 hover:text-primary">
                                         {stripOwnerPrefix(
                                           item.title,
                                           person.memberName
@@ -484,7 +484,7 @@ export function FyTrackerTable({
                                           : undefined
                                       }
                                       className={cn(
-                                        "border-r border-slate-100 px-1.5 py-2 text-right font-mono text-[11px] tabular-nums",
+                                        "border-r border-slate-100 px-1.5 py-3 text-right font-mono text-xs tabular-nums",
                                         isCurrent && "bg-blue-50/30"
                                       )}
                                     >
@@ -522,7 +522,7 @@ export function FyTrackerTable({
                                                   : visual.badgeClass
                                             )}
                                           >
-                                            <span className="text-[9px] font-semibold">
+                                            <span className="text-[10px] font-semibold">
                                               {getCompactCategoryLabel(
                                                 cell.categoryName,
                                                 stripOwnerPrefix(
@@ -531,7 +531,7 @@ export function FyTrackerTable({
                                                 )
                                               )}
                                             </span>
-                                            <span className="font-mono text-[9px] opacity-80">
+                                            <span className="font-mono text-[10px] opacity-80">
                                               {formatDisplayDate(
                                                 cell.expiryDate
                                               ).slice(0, 5)}
@@ -543,7 +543,7 @@ export function FyTrackerTable({
                                   );
                                 })}
 
-                                <td className="sticky right-0 z-10 border-l border-slate-200 bg-slate-50 px-3 py-2 text-right font-mono text-[11px] font-semibold text-slate-700 tabular-nums shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.05)] group-hover/sub:bg-blue-50/35">
+                                <td className="sticky right-0 z-10 border-l border-slate-200 bg-slate-50 px-3 py-3 text-right font-mono text-xs font-semibold text-slate-700 tabular-nums shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.05)] group-hover/sub:bg-blue-50/35">
                                   {itemRow.rowTotalAmount > 0 ? (
                                     formatInr(itemRow.rowTotalAmount)
                                   ) : (
@@ -562,9 +562,9 @@ export function FyTrackerTable({
               </tbody>
 
               <tfoot>
-                <tr className="border-t-2 border-slate-300 bg-slate-100 text-xs font-bold text-slate-950">
-                  <td className="sticky left-0 z-20 border-r border-slate-200/80 bg-slate-100 px-2 py-2.5 text-center" />
-                  <td className="sticky left-9 z-20 border-r border-slate-200 bg-slate-100 px-3 py-2.5 text-left uppercase tracking-wide shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]">
+                <tr className="h-14 border-t-2 border-slate-300 bg-slate-100 text-[13px] font-bold text-slate-950">
+                  <td className="sticky left-0 z-20 border-r border-slate-200/80 bg-slate-100 px-2 py-4 text-center" />
+                  <td className="sticky left-9 z-20 border-r border-slate-200 bg-slate-100 px-3.5 py-4 text-left tracking-wide uppercase shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]">
                     Total
                   </td>
                   {matrix.months.map((slot) => {
@@ -574,7 +574,7 @@ export function FyTrackerTable({
                       <td
                         key={slot.monthKey}
                         className={cn(
-                          "border-r border-slate-200/70 px-1.5 py-2.5 text-right font-mono tabular-nums",
+                          "border-r border-slate-200/70 px-1.5 py-4 text-right font-mono tabular-nums",
                           isCurrent && "bg-blue-100/80 text-blue-950"
                         )}
                       >
@@ -582,13 +582,13 @@ export function FyTrackerTable({
                           <div>
                             <div>{formatInrNumber(col.amount)}</div>
                             {col.count > 0 ? (
-                              <div className="font-sans text-[9px] font-medium text-slate-500">
+                              <div className="font-sans text-[10px] font-medium text-slate-500">
                                 {col.count} due
                               </div>
                             ) : null}
                           </div>
                         ) : col && col.count > 0 ? (
-                          <span className="font-sans text-[10px] font-semibold text-slate-600">
+                          <span className="font-sans text-[11px] font-semibold text-slate-600">
                             {col.count} due
                           </span>
                         ) : (
@@ -597,7 +597,7 @@ export function FyTrackerTable({
                       </td>
                     );
                   })}
-                  <td className="sticky right-0 z-20 border-l border-slate-200 bg-slate-900 px-3 py-2.5 text-right font-mono text-white tabular-nums shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.12)]">
+                  <td className="sticky right-0 z-20 border-l border-slate-200 bg-slate-900 px-3 py-4 text-right font-mono text-white tabular-nums shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.12)]">
                     {formatInr(matrix.grandTotalAmount)}
                   </td>
                 </tr>

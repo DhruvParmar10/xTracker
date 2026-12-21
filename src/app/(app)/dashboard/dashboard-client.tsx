@@ -167,7 +167,7 @@ export function DashboardClient({
       ) : null}
 
       {/* Main 2-Column Area: FY Matrix (left) + Categories Overview (right) */}
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_285px]">
+      <div className="grid items-stretch gap-6 xl:grid-cols-[minmax(0,1fr)_305px]">
         <div className="min-w-0">
           <FyTrackerTable
             matrix={matrix}
@@ -180,8 +180,8 @@ export function DashboardClient({
           />
         </div>
 
-        <Card className="rounded-2xl border-slate-200/80 bg-white shadow-xs">
-          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+        <Card className="rounded-2xl border-slate-200/80 bg-white py-5 shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 px-5 pb-2">
             <div>
               <CardTitle className="font-heading text-lg font-semibold text-slate-950">
                 Categories Overview
@@ -197,7 +197,7 @@ export function DashboardClient({
               </Link>
             ) : null}
           </CardHeader>
-          <CardContent className="divide-y divide-slate-100">
+          <CardContent className="divide-y divide-slate-100 px-5">
             {categoryBreakdown.length === 0 ? (
               <p className="py-6 text-center text-sm text-slate-500">
                 No categories configured yet.
@@ -212,33 +212,33 @@ export function DashboardClient({
                 return (
                   <div
                     key={entry.categoryId}
-                    className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1"
+                    className="flex items-center justify-between gap-2 py-2.5 first:pt-1 last:pb-1"
                   >
-                    <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       <div
                         className={cn(
-                          "flex size-10 shrink-0 items-center justify-center rounded-xl",
+                          "flex size-9 shrink-0 items-center justify-center rounded-xl",
                           visual.tileClass
                         )}
                       >
-                        <Icon className="size-4.5" />
+                        <Icon className="size-4" />
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-xs font-medium text-slate-500">
                           {entry.categoryName}
                         </p>
-                        <p className="font-heading text-xl font-bold text-slate-950 tabular-nums">
+                        <p className="font-heading text-lg leading-tight font-bold text-slate-950 tabular-nums">
                           {entry.totalCount}
                         </p>
                       </div>
                     </div>
                     <div className="shrink-0 text-right">
                       {entry.urgentCount > 0 ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700">
                           +{entry.urgentCount} urgent
                         </span>
                       ) : entry.nextExpiryDate ? (
-                        <span className="font-mono text-xs text-slate-500 tabular-nums">
+                        <span className="font-mono text-[11px] text-slate-500 tabular-nums">
                           Next {formatDisplayDate(entry.nextExpiryDate)}
                         </span>
                       ) : (
