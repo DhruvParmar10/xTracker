@@ -309,7 +309,7 @@ const CATEGORY_PRESETS: Array<{
     },
   },
   {
-    match: /vehicle|car|auto/i,
+    match: /\b(?:vehicle|car|auto)\b/i,
     visual: {
       icon: CarIcon,
       tileClass: "bg-[#fde5d8] text-[#c2410c]",
@@ -319,7 +319,7 @@ const CATEGORY_PRESETS: Array<{
     },
   },
   {
-    match: /puc|pollution|emission/i,
+    match: /\bpuc\b|pollution|emission/i,
     visual: {
       icon: ShieldCheckIcon,
       tileClass: "bg-[#dcfce7] text-[#15803d]",
@@ -362,7 +362,51 @@ const FALLBACK_TILES: CategoryVisual[] = [
     blockClass: "bg-[#d946ef]",
     dotClass: "bg-[#d946ef]",
   },
+  {
+    icon: FileBadge2Icon,
+    tileClass: "bg-[#ffe4e6] text-[#be123c]",
+    badgeClass: "bg-[#fff1f2] text-[#be123c] border-[#fecdd3]",
+    blockClass: "bg-[#f43f5e]",
+    dotClass: "bg-[#f43f5e]",
+  },
+  {
+    icon: ShieldCheckIcon,
+    tileClass: "bg-[#ccfbf1] text-[#0f766e]",
+    badgeClass: "bg-[#f0fdfa] text-[#0f766e] border-[#99f6e4]",
+    blockClass: "bg-[#14b8a6]",
+    dotClass: "bg-[#14b8a6]",
+  },
+  {
+    icon: FileBadge2Icon,
+    tileClass: "bg-[#e0e7ff] text-[#4338ca]",
+    badgeClass: "bg-[#eef2ff] text-[#4338ca] border-[#c7d2fe]",
+    blockClass: "bg-[#6366f1]",
+    dotClass: "bg-[#6366f1]",
+  },
+  {
+    icon: FileBadge2Icon,
+    tileClass: "bg-[#fce7f3] text-[#be185d]",
+    badgeClass: "bg-[#fdf2f8] text-[#be185d] border-[#fbcfe8]",
+    blockClass: "bg-[#ec4899]",
+    dotClass: "bg-[#ec4899]",
+  },
+  {
+    icon: ShieldCheckIcon,
+    tileClass: "bg-[#cffafe] text-[#0e7490]",
+    badgeClass: "bg-[#ecfeff] text-[#0e7490] border-[#a5f3fc]",
+    blockClass: "bg-[#06b6d4]",
+    dotClass: "bg-[#06b6d4]",
+  },
 ];
+
+function hashCategoryName(value: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
 
 export function getCategoryVisual(
   categoryName: string | null | undefined,
@@ -379,11 +423,8 @@ export function getCategoryVisual(
   }
 
   if (!baseVisual) {
-    let hash = 0;
-    for (let i = 0; i < normalized.length; i += 1) {
-      hash = (hash * 31 + normalized.charCodeAt(i)) % FALLBACK_TILES.length;
-    }
-    baseVisual = FALLBACK_TILES[Math.abs(hash) % FALLBACK_TILES.length];
+    const hash = hashCategoryName(normalized.toLowerCase());
+    baseVisual = FALLBACK_TILES[hash % FALLBACK_TILES.length];
   }
 
   const customIcon = getCategoryIconByKey(iconKey);

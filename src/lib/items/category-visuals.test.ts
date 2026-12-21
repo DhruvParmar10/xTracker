@@ -35,4 +35,17 @@ describe("category visuals and icon registry", () => {
       defaultVisual.icon
     );
   });
+
+  it("does not match Card categories to the Car preset and assigns distinct fallback colors", () => {
+    const vehicleVisual = getCategoryVisual("Vehicle insurance");
+    const creditCardVisual = getCategoryVisual("Credit Card", "credit-card");
+    const debitCardVisual = getCategoryVisual("Debit Card", "credit-card");
+
+    expect(creditCardVisual.tileClass).not.toBe(vehicleVisual.tileClass);
+    expect(debitCardVisual.tileClass).not.toBe(vehicleVisual.tileClass);
+    expect(creditCardVisual.tileClass).not.toBe(debitCardVisual.tileClass);
+    expect(getCategoryVisual("credit card").tileClass).toBe(
+      creditCardVisual.tileClass
+    );
+  });
 });
