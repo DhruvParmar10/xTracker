@@ -63,4 +63,28 @@ describe("GET /api/cron/reminders", () => {
     });
     expect(spy).toHaveBeenCalledOnce();
   });
+
+  it("alerts admins and returns 500 when runReminders throws", async () => {
+    process.env.CRON_SECRET = "test-cron-secret";
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const err = new Error("DB down");
+    vi.spyOn(runModule, "runReminders").mockRejectedValue(err);
+    const alertSpy = vi
+      .spyOn(runModule, "notifyAdminsOnCronError")
+      .mockResolvedValue();
+
+    const res = await GET(
+      new Request("http://localhost:3000/api/cron/reminders", {
+        headers: { authorization: "Bearer test-cron-secret" },
+      })
+    );
+
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({
+      ok: false,
+      error: "Reminder run failed",
+    });
+    expect(alertSpy).toHaveBeenCalledWith(err);
+    errorSpy.mockRestore();
+  });
 });

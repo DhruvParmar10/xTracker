@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import {
   categories,
   getDb,
@@ -10,7 +10,9 @@ import {
 import { getTodayInTimeZone } from "@/lib/dates";
 import { getEmailEnv } from "@/lib/env";
 import {
+  buildCronFailureEmail,
   buildReminderEmail,
+  resolveAppUrl,
   sendEmail,
   type SendEmailResult,
 } from "@/lib/notify/email";
@@ -42,6 +44,7 @@ export type LoadedReminderData = {
     id: string;
     name: string;
     email: string | null;
+    role?: "admin" | "member";
     hasAlertsEnabled: boolean;
   }[];
   sentLog: SentLogInput[];
@@ -50,11 +53,13 @@ export type LoadedReminderData = {
 export type ReminderRunDeps = {
   today?: string;
   dryRun?: boolean;
+  appUrl?: string | null;
   loadData?: () => Promise<LoadedReminderData>;
   sendEmailFn?: (input: {
     to: string;
     subject: string;
     text: string;
+    html?: string;
   }) => Promise<SendEmailResult>;
   recordAttempt?: (entry: {
     itemId: string;
@@ -99,6 +104,7 @@ async function loadDataFromDb(): Promise<LoadedReminderData> {
           id: members.id,
           name: members.name,
           email: members.email,
+          role: members.role,
           hasAlertsEnabled: members.hasAlertsEnabled,
         })
         .from(members),
@@ -159,6 +165,7 @@ export async function runReminders(
   const timeZone = process.env.APP_TIMEZONE || "Asia/Kolkata";
   const today = deps?.today ?? getTodayInTimeZone(timeZone);
   const dryRun = deps?.dryRun ?? getEmailEnv().DRY_RUN_NOTIFICATIONS;
+  const appUrl = deps?.appUrl !== undefined ? deps.appUrl : resolveAppUrl();
 
   const data = await (deps?.loadData ? deps.loadData() : loadDataFromDb());
 
@@ -186,10 +193,11 @@ export async function runReminders(
   let sent = 0;
   let failed = 0;
   let skipped = allMatching.length - due.length;
+  const failureErrors: string[] = [];
 
   const deliver =
     deps?.sendEmailFn ??
-    ((email: { to: string; subject: string; text: string }) =>
+    ((email: { to: string; subject: string; text: string; html?: string }) =>
       sendEmail(email, { dryRun }));
   const logAttempt = deps?.recordAttempt ?? recordAttemptInDb;
 
@@ -215,12 +223,14 @@ export async function runReminders(
       expiryDate: item.expiryDate,
       daysLeft: reminder.daysLeft,
       kind: reminder.kind,
+      appUrl,
     });
 
     const result = await deliver({
       to: member.email,
       subject: email.subject,
       text: email.text,
+      html: email.html,
     });
 
     if (result.ok) {
@@ -234,6 +244,13 @@ export async function runReminders(
       });
       sent += 1;
     } else {
+      console.error("[reminders] Failed to send reminder email:", {
+        itemId: reminder.itemId,
+        memberId: reminder.memberId,
+        daysBefore: reminder.daysBefore,
+        error: result.error,
+      });
+      failureErrors.push(result.error);
       await logAttempt({
         itemId: reminder.itemId,
         memberId: reminder.memberId,
@@ -246,11 +263,129 @@ export async function runReminders(
     }
   }
 
-  return {
+  const summary: ReminderRunSummary = {
     considered: data.items.length,
     due: due.length,
     sent,
     failed,
     skipped,
   };
+
+  if (failed > 0) {
+    const adminEmails = data.members
+      .filter((member) => member.role === "admin" && Boolean(member.email))
+      .map((member) => member.email as string);
+
+    if (adminEmails.length > 0) {
+      const alertEmail = buildCronFailureEmail({
+        today,
+        timeZone,
+        ...summary,
+        errors: Array.from(new Set(failureErrors)),
+        appUrl,
+      });
+
+      for (const to of adminEmails) {
+        try {
+          const alertResult = await deliver({
+            to,
+            subject: alertEmail.subject,
+            text: alertEmail.text,
+            html: alertEmail.html,
+          });
+          if (!alertResult.ok) {
+            console.error("[reminders] Failed to send admin failure alert:", {
+              error: alertResult.error,
+            });
+          }
+        } catch (alertError) {
+          console.error("[reminders] Error sending admin failure alert:", {
+            error:
+              alertError instanceof Error
+                ? alertError.message
+                : "Unknown error",
+          });
+        }
+      }
+    }
+  }
+
+  return summary;
+}
+
+/**
+ * Best-effort alert to admins when the reminder cron throws before returning a summary.
+ * Never rethrows so the caller can return a clean HTTP 500 response.
+ */
+export async function notifyAdminsOnCronError(
+  error: unknown,
+  deps?: {
+    today?: string;
+    timeZone?: string;
+    dryRun?: boolean;
+    appUrl?: string | null;
+    loadAdminEmails?: () => Promise<string[]>;
+    sendEmailFn?: (input: {
+      to: string;
+      subject: string;
+      text: string;
+      html?: string;
+    }) => Promise<SendEmailResult>;
+  }
+): Promise<void> {
+  try {
+    const timeZone =
+      deps?.timeZone ?? (process.env.APP_TIMEZONE || "Asia/Kolkata");
+    const today = deps?.today ?? getTodayInTimeZone(timeZone);
+    const appUrl = deps?.appUrl !== undefined ? deps.appUrl : resolveAppUrl();
+    const message =
+      error instanceof Error ? error.message : "Unexpected reminder cron error";
+
+    const adminEmails = deps?.loadAdminEmails
+      ? await deps.loadAdminEmails()
+      : (
+          await getDb()
+            .select({ email: members.email })
+            .from(members)
+            .where(and(eq(members.role, "admin"), isNotNull(members.email)))
+        )
+          .map((row) => row.email)
+          .filter((email): email is string => Boolean(email));
+
+    if (adminEmails.length === 0) {
+      return;
+    }
+
+    const dryRun = deps?.dryRun ?? getEmailEnv().DRY_RUN_NOTIFICATIONS;
+    const deliver =
+      deps?.sendEmailFn ??
+      ((email: { to: string; subject: string; text: string; html?: string }) =>
+        sendEmail(email, { dryRun }));
+
+    const alertEmail = buildCronFailureEmail({
+      today,
+      timeZone,
+      failed: 1,
+      errors: [message],
+      appUrl,
+    });
+
+    for (const to of adminEmails) {
+      const alertResult = await deliver({
+        to,
+        subject: alertEmail.subject,
+        text: alertEmail.text,
+        html: alertEmail.html,
+      });
+      if (!alertResult.ok) {
+        console.error("[reminders] Failed to send cron crash alert:", {
+          error: alertResult.error,
+        });
+      }
+    }
+  } catch (alertError) {
+    console.error("[reminders] Error notifying admins of cron failure:", {
+      error: alertError instanceof Error ? alertError.message : "Unknown error",
+    });
+  }
 }

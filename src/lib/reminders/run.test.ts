@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { runReminders, type LoadedReminderData } from "@/lib/reminders/run";
+import {
+  notifyAdminsOnCronError,
+  runReminders,
+  type LoadedReminderData,
+} from "@/lib/reminders/run";
 
 const sampleData: LoadedReminderData = {
   items: [
@@ -127,5 +131,80 @@ describe("runReminders", () => {
     expect(recorded).toEqual([
       { memberId: "mem-1", status: "failed", providerMsgId: null },
     ]);
+  });
+
+  it("alerts admin members and logs the error when a delivery fails", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const sendEmailFn = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, error: "Domain not verified" })
+      .mockResolvedValueOnce({
+        ok: true,
+        providerMsgId: "alert_1",
+        dryRun: false,
+      });
+
+    const summary = await runReminders({
+      today: "2026-06-01",
+      dryRun: false,
+      appUrl: "https://tracker.example.com",
+      loadData: async () => ({
+        ...sampleData,
+        items: [sampleData.items[0]],
+        watchers: [],
+        members: [
+          { ...sampleData.members[0], role: "member" },
+          {
+            id: "admin-1",
+            name: "Admin",
+            email: "admin@example.com",
+            role: "admin",
+            hasAlertsEnabled: false,
+          },
+        ],
+        sentLog: [],
+      }),
+      sendEmailFn,
+      recordAttempt: async () => {},
+    });
+
+    expect(summary.failed).toBe(1);
+    expect(errorSpy).toHaveBeenCalledWith(
+      "[reminders] Failed to send reminder email:",
+      expect.objectContaining({ error: "Domain not verified" })
+    );
+    expect(sendEmailFn).toHaveBeenCalledTimes(2);
+    expect(sendEmailFn).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        to: "admin@example.com",
+        subject: expect.stringContaining("[Alert]"),
+        html: expect.stringContaining("Domain not verified"),
+      })
+    );
+    errorSpy.mockRestore();
+  });
+
+  it("sends a best-effort crash alert to admins without throwing", async () => {
+    const sendEmailFn = vi.fn().mockResolvedValue({
+      ok: true,
+      providerMsgId: "crash_1",
+      dryRun: false,
+    });
+
+    await notifyAdminsOnCronError(new Error("DB connection timeout"), {
+      today: "2026-12-21",
+      timeZone: "Asia/Kolkata",
+      dryRun: false,
+      loadAdminEmails: async () => ["admin@example.com"],
+      sendEmailFn,
+    });
+
+    expect(sendEmailFn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "admin@example.com",
+        text: expect.stringContaining("DB connection timeout"),
+      })
+    );
   });
 });
