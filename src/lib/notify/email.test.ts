@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildReminderEmail, sendEmail } from "@/lib/notify/email";
+import {
+  buildCronFailureEmail,
+  buildReminderEmail,
+  buildTestReminderEmail,
+  resolveAppUrl,
+  sendEmail,
+} from "@/lib/notify/email";
 
 describe("buildReminderEmail", () => {
   it("formats upcoming reminder emails without ID numbers", () => {
@@ -56,6 +62,79 @@ describe("buildReminderEmail", () => {
       "[Reminder] Dhruv Parmar · Passport expires in 15 days"
     );
     expect(withSuffix.text).not.toContain("1930");
+    expect(withSuffix.html).not.toContain("1930");
+  });
+
+  it("renders escaped HTML with optional dashboard link", () => {
+    const email = buildReminderEmail({
+      itemTitle: "Asha <Passport> & Visa",
+      categoryName: "Travel",
+      ownerName: "Asha",
+      expiryDate: "2026-07-01",
+      daysLeft: 10,
+      kind: "upcoming",
+      appUrl: "https://tracker.example.com/",
+    });
+
+    expect(email.html).toContain("Asha &lt;Passport&gt; &amp; Visa");
+    expect(email.html).not.toContain("<Passport>");
+    expect(email.html).toContain(
+      'href="https://tracker.example.com/dashboard"'
+    );
+    expect(email.text).toContain("https://tracker.example.com/dashboard");
+  });
+});
+
+describe("test and cron failure email builders", () => {
+  it("builds a test reminder email with formatted date", () => {
+    const email = buildTestReminderEmail({
+      memberName: "Dhruv",
+      today: "2026-12-21",
+      timeZone: "Asia/Kolkata",
+      appUrl: "https://tracker.example.com",
+    });
+
+    expect(email.subject).toBe("[Test] Family Expiry Tracker email reminder");
+    expect(email.text).toContain("21-12-2026");
+    expect(email.html).toContain("Email reminders are working");
+    expect(email.html).toContain(
+      'href="https://tracker.example.com/dashboard"'
+    );
+  });
+
+  it("builds a cron failure summary email without ID suffixes", () => {
+    const email = buildCronFailureEmail({
+      today: "2026-12-21",
+      timeZone: "Asia/Kolkata",
+      considered: 4,
+      due: 2,
+      sent: 1,
+      failed: 1,
+      skipped: 0,
+      errors: ["Domain not verified for Passport · ••1930"],
+    });
+
+    expect(email.subject).toContain("1 failure");
+    expect(email.text).toContain("Domain not verified for Passport");
+    expect(email.text).not.toContain("1930");
+    expect(email.html).not.toContain("1930");
+  });
+});
+
+describe("resolveAppUrl", () => {
+  it("prefers explicit APP_URL, falls back to VERCEL_PROJECT_PRODUCTION_URL, and rejects unsafe schemes", () => {
+    expect(
+      resolveAppUrl({
+        APP_URL: "https://app.example.com/",
+        VERCEL_PROJECT_PRODUCTION_URL: "ignored.vercel.app",
+      })
+    ).toBe("https://app.example.com");
+    expect(
+      resolveAppUrl({
+        VERCEL_PROJECT_PRODUCTION_URL: "x-tracker.vercel.app",
+      })
+    ).toBe("https://x-tracker.vercel.app");
+    expect(resolveAppUrl({ APP_URL: "javascript:alert(1)" })).toBeNull();
   });
 });
 
@@ -97,6 +176,7 @@ describe("sendEmail", () => {
         to: "asha@example.com",
         subject: "[Reminder] Passport",
         text: "Body text",
+        html: "<p>Body text</p>",
       },
       {
         dryRun: false,
@@ -110,6 +190,7 @@ describe("sendEmail", () => {
       to: "asha@example.com",
       subject: "[Reminder] Passport",
       text: "Body text",
+      html: "<p>Body text</p>",
     });
     expect(result).toEqual({
       ok: true,

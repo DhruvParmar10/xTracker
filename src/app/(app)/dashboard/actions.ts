@@ -1,8 +1,12 @@
 "use server";
 
 import { requireAdminOrThrow } from "@/lib/auth";
-import { formatDisplayDate, getTodayInTimeZone } from "@/lib/dates";
-import { sendEmail } from "@/lib/notify/email";
+import { getTodayInTimeZone } from "@/lib/dates";
+import {
+  buildTestReminderEmail,
+  resolveAppUrl,
+  sendEmail,
+} from "@/lib/notify/email";
 
 export type TestReminderResult =
   { ok: true; message: string } | { ok: false; error: string };
@@ -20,16 +24,18 @@ export async function sendTestReminderAction(): Promise<TestReminderResult> {
 
   const timeZone = process.env.APP_TIMEZONE || "Asia/Kolkata";
   const today = getTodayInTimeZone(timeZone);
+  const email = buildTestReminderEmail({
+    memberName: admin.name,
+    today,
+    timeZone,
+    appUrl: resolveAppUrl(),
+  });
 
   const result = await sendEmail({
     to: admin.email,
-    subject: "[Test] Family Expiry Tracker email reminder",
-    text: [
-      `Hello ${admin.name},`,
-      ``,
-      `This is a test reminder triggered from Family Expiry Tracker on ${formatDisplayDate(today)} (${timeZone}).`,
-      `Your email reminder configuration is working.`,
-    ].join("\n"),
+    subject: email.subject,
+    text: email.text,
+    html: email.html,
   });
 
   if (!result.ok) {

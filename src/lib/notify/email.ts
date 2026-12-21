@@ -10,6 +10,32 @@ export type ReminderEmailInput = {
   expiryDate: string;
   daysLeft: number;
   kind: "upcoming" | "expired";
+  appUrl?: string | null;
+};
+
+export type TestReminderEmailInput = {
+  memberName: string;
+  today: string;
+  timeZone: string;
+  appUrl?: string | null;
+};
+
+export type CronFailureEmailInput = {
+  today: string;
+  timeZone: string;
+  considered?: number;
+  due?: number;
+  sent?: number;
+  failed?: number;
+  skipped?: number;
+  errors: string[];
+  appUrl?: string | null;
+};
+
+export type EmailContent = {
+  subject: string;
+  text: string;
+  html: string;
 };
 
 export type SendEmailResult =
@@ -23,6 +49,7 @@ type ResendLike = {
       to: string;
       subject: string;
       text: string;
+      html?: string;
     }) => Promise<{
       data: { id: string } | null;
       error: { message: string } | null;
@@ -30,23 +57,127 @@ type ResendLike = {
   };
 };
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function sanitizeSafeAppUrl(raw: string | null | undefined): string | null {
+  if (!raw) {
+    return null;
+  }
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return null;
+    }
+    return parsed.toString().replace(/\/$/, "");
+  } catch {
+    return null;
+  }
+}
+
+/** Resolve the public app URL for deep links inside notification emails. */
+export function resolveAppUrl(
+  env: Record<string, string | undefined> = process.env
+): string | null {
+  const explicit = sanitizeSafeAppUrl(env.APP_URL);
+  if (explicit) {
+    return explicit;
+  }
+  const prodDomain = env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (prodDomain) {
+    const candidate = prodDomain.startsWith("http")
+      ? prodDomain
+      : `https://${prodDomain}`;
+    return sanitizeSafeAppUrl(candidate);
+  }
+  return null;
+}
+
+function renderEmailShell(input: {
+  badgeLabel: string;
+  badgeBg: string;
+  badgeColor: string;
+  heading: string;
+  intro: string;
+  rows: { label: string; value: string }[];
+  footerNote: string;
+  ctaLabel?: string;
+  ctaUrl?: string | null;
+}): string {
+  const rowsHtml = input.rows
+    .map(
+      (row) => `
+      <tr>
+        <td style="padding:10px 0;border-bottom:1px solid #f1f5f9;font-size:13px;color:#64748b;width:130px;">${escapeHtml(row.label)}</td>
+        <td style="padding:10px 0;border-bottom:1px solid #f1f5f9;font-size:14px;font-weight:600;color:#0f172a;">${escapeHtml(row.value)}</td>
+      </tr>`
+    )
+    .join("");
+
+  const safeCtaUrl = sanitizeSafeAppUrl(input.ctaUrl);
+  const ctaHtml =
+    safeCtaUrl && input.ctaLabel
+      ? `<div style="margin-top:24px;">
+          <a href="${escapeHtml(safeCtaUrl)}" style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:11px 20px;border-radius:9999px;">${escapeHtml(input.ctaLabel)}</a>
+        </div>`
+      : "";
+
+  return `<!DOCTYPE html>
+<html lang="en">
+  <body style="margin:0;padding:24px 12px;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
+      <tr>
+        <td style="padding:28px 28px 24px 28px;">
+          <div style="font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#64748b;margin-bottom:12px;">Family Expiry Tracker</div>
+          <span style="display:inline-block;background:${input.badgeBg};color:${input.badgeColor};font-size:12px;font-weight:700;padding:4px 10px;border-radius:9999px;margin-bottom:14px;">${escapeHtml(input.badgeLabel)}</span>
+          <h1 style="margin:0 0 8px 0;font-size:20px;line-height:1.3;color:#0f172a;">${escapeHtml(input.heading)}</h1>
+          <p style="margin:0 0 20px 0;font-size:14px;line-height:1.5;color:#475569;">${escapeHtml(input.intro)}</p>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #f1f5f9;">
+            ${rowsHtml}
+          </table>
+          ${ctaHtml}
+          <p style="margin:24px 0 0 0;font-size:12px;line-height:1.5;color:#64748b;">${escapeHtml(input.footerNote)}</p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+}
+
 /**
- * Build a reminder email subject and plain-text body.
+ * Build a reminder email subject, plain-text body, and HTML body.
  * Never includes ID numbers (Rule 6).
  */
-export function buildReminderEmail(input: ReminderEmailInput): {
-  subject: string;
-  text: string;
-} {
+export function buildReminderEmail(input: ReminderEmailInput): EmailContent {
   const categoryLine = input.categoryName
     ? `Category: ${input.categoryName}\n`
     : "";
   const safeTitle = stripIdSuffixForNotification(input.itemTitle);
   const formattedExpiryDate = formatDisplayDate(input.expiryDate);
+  const dashboardUrl = sanitizeSafeAppUrl(input.appUrl)
+    ? `${sanitizeSafeAppUrl(input.appUrl)}/dashboard`
+    : null;
+  const linkLine = dashboardUrl ? `\nOpen dashboard: ${dashboardUrl}` : "";
+
+  const rows: { label: string; value: string }[] = [
+    { label: "Item", value: safeTitle },
+    ...(input.categoryName
+      ? [{ label: "Category", value: input.categoryName }]
+      : []),
+    { label: "Owner", value: input.ownerName },
+  ];
 
   if (input.kind === "expired") {
     const overdueDays = Math.abs(input.daysLeft);
     const dayWord = overdueDays === 1 ? "day" : "days";
+    const footerNote =
+      "Please renew it and mark it renewed in the app to stop weekly overdue reminders.";
     return {
       subject: `[Overdue] ${safeTitle} expired ${overdueDays} ${dayWord} ago`,
       text: [
@@ -56,12 +187,30 @@ export function buildReminderEmail(input: ReminderEmailInput): {
         `${categoryLine}Owner: ${input.ownerName}`,
         `Expired on: ${formattedExpiryDate} (${overdueDays} ${dayWord} overdue)`,
         ``,
-        `Please renew it and mark it renewed in the app to stop weekly overdue reminders.`,
+        `${footerNote}${linkLine}`,
       ].join("\n"),
+      html: renderEmailShell({
+        badgeLabel: `${overdueDays} ${dayWord} overdue`,
+        badgeBg: "#fee2e2",
+        badgeColor: "#991b1b",
+        heading: safeTitle,
+        intro: `This item expired on ${formattedExpiryDate}.`,
+        rows: [
+          ...rows,
+          {
+            label: "Expired on",
+            value: `${formattedExpiryDate} (${overdueDays} ${dayWord} overdue)`,
+          },
+        ],
+        ctaLabel: "Open dashboard",
+        ctaUrl: dashboardUrl,
+        footerNote,
+      }),
     };
   }
 
   if (input.daysLeft === 0) {
+    const footerNote = "Please renew it and mark it renewed in the app.";
     return {
       subject: `[Due today] ${safeTitle} expires today (${formattedExpiryDate})`,
       text: [
@@ -71,12 +220,26 @@ export function buildReminderEmail(input: ReminderEmailInput): {
         `${categoryLine}Owner: ${input.ownerName}`,
         `Expires today: ${formattedExpiryDate}`,
         ``,
-        `Please renew it and mark it renewed in the app.`,
+        `${footerNote}${linkLine}`,
       ].join("\n"),
+      html: renderEmailShell({
+        badgeLabel: "Due today",
+        badgeBg: "#fee2e2",
+        badgeColor: "#991b1b",
+        heading: safeTitle,
+        intro: `This item expires today (${formattedExpiryDate}).`,
+        rows: [...rows, { label: "Expires on", value: formattedExpiryDate }],
+        ctaLabel: "Open dashboard",
+        ctaUrl: dashboardUrl,
+        footerNote,
+      }),
     };
   }
 
   const dayWord = input.daysLeft === 1 ? "day" : "days";
+  const isUrgent = input.daysLeft < 30;
+  const footerNote =
+    "Once renewed, open Family Expiry Tracker and mark the item as renewed.";
   return {
     subject: `[Reminder] ${safeTitle} expires in ${input.daysLeft} ${dayWord}`,
     text: [
@@ -86,8 +249,124 @@ export function buildReminderEmail(input: ReminderEmailInput): {
       `${categoryLine}Owner: ${input.ownerName}`,
       `Expires on: ${formattedExpiryDate} (${input.daysLeft} ${dayWord} left)`,
       ``,
-      `Once renewed, open Family Expiry Tracker and mark the item as renewed.`,
+      `${footerNote}${linkLine}`,
     ].join("\n"),
+    html: renderEmailShell({
+      badgeLabel: `${input.daysLeft} ${dayWord} left`,
+      badgeBg: isUrgent ? "#fee2e2" : "#fef3c7",
+      badgeColor: isUrgent ? "#991b1b" : "#92400e",
+      heading: safeTitle,
+      intro: `Upcoming expiry reminder for your household.`,
+      rows: [
+        ...rows,
+        {
+          label: "Expires on",
+          value: `${formattedExpiryDate} (${input.daysLeft} ${dayWord} left)`,
+        },
+      ],
+      ctaLabel: "Open dashboard",
+      ctaUrl: dashboardUrl,
+      footerNote,
+    }),
+  };
+}
+
+/** Build the admin test reminder email content. */
+export function buildTestReminderEmail(
+  input: TestReminderEmailInput
+): EmailContent {
+  const formattedToday = formatDisplayDate(input.today);
+  const dashboardUrl = sanitizeSafeAppUrl(input.appUrl)
+    ? `${sanitizeSafeAppUrl(input.appUrl)}/dashboard`
+    : null;
+  const linkLine = dashboardUrl ? `\nOpen dashboard: ${dashboardUrl}` : "";
+  const footerNote = "Your Resend email reminder configuration is working.";
+
+  return {
+    subject: "[Test] Family Expiry Tracker email reminder",
+    text: [
+      `Hello ${input.memberName},`,
+      ``,
+      `This is a test reminder triggered from Family Expiry Tracker on ${formattedToday} (${input.timeZone}).`,
+      `${footerNote}${linkLine}`,
+    ].join("\n"),
+    html: renderEmailShell({
+      badgeLabel: "Test email",
+      badgeBg: "#dbeafe",
+      badgeColor: "#1e40af",
+      heading: "Email reminders are working",
+      intro: `Hello ${input.memberName}, this test message confirms your app can send email reminders via Resend.`,
+      rows: [
+        { label: "Date", value: formattedToday },
+        { label: "Time zone", value: input.timeZone },
+      ],
+      ctaLabel: "Open dashboard",
+      ctaUrl: dashboardUrl,
+      footerNote,
+    }),
+  };
+}
+
+/**
+ * Build an admin alert email summarizing failed reminder deliveries or a crashed cron run.
+ * Never includes member email addresses or document ID numbers.
+ */
+export function buildCronFailureEmail(
+  input: CronFailureEmailInput
+): EmailContent {
+  const formattedToday = formatDisplayDate(input.today);
+  const dashboardUrl = sanitizeSafeAppUrl(input.appUrl)
+    ? `${sanitizeSafeAppUrl(input.appUrl)}/dashboard`
+    : null;
+  const failedCount = input.failed ?? input.errors.length;
+  const sanitizedErrors = input.errors
+    .slice(0, 10)
+    .map((err) => stripIdSuffixForNotification(err).slice(0, 200));
+
+  const rows: { label: string; value: string }[] = [
+    { label: "Date", value: `${formattedToday} (${input.timeZone})` },
+    ...(input.considered !== undefined
+      ? [{ label: "Considered", value: String(input.considered) }]
+      : []),
+    ...(input.due !== undefined
+      ? [{ label: "Due", value: String(input.due) }]
+      : []),
+    ...(input.sent !== undefined
+      ? [{ label: "Sent", value: String(input.sent) }]
+      : []),
+    { label: "Failed", value: String(failedCount) },
+    ...(input.skipped !== undefined
+      ? [{ label: "Skipped", value: String(input.skipped) }]
+      : []),
+    ...(sanitizedErrors.length > 0
+      ? [{ label: "Errors", value: sanitizedErrors.join(" | ") }]
+      : []),
+  ];
+
+  const footerNote =
+    "Check Vercel function logs and Resend delivery logs for full details. Failed items will be retried on the next run.";
+  const linkLine = dashboardUrl ? `\nOpen dashboard: ${dashboardUrl}` : "";
+
+  return {
+    subject: `[Alert] Reminder cron had ${failedCount} failure${failedCount === 1 ? "" : "s"} (${formattedToday})`,
+    text: [
+      `Family Expiry Tracker reminder run reported errors.`,
+      ``,
+      ...rows.map((row) => `${row.label}: ${row.value}`),
+      ``,
+      `${footerNote}${linkLine}`,
+    ].join("\n"),
+    html: renderEmailShell({
+      badgeLabel: `${failedCount} failure${failedCount === 1 ? "" : "s"}`,
+      badgeBg: "#fee2e2",
+      badgeColor: "#991b1b",
+      heading: "Reminder cron reported errors",
+      intro: "One or more reminder emails failed during the scheduled run.",
+      rows,
+      ctaLabel: "Open dashboard",
+      ctaUrl: dashboardUrl,
+      footerNote,
+    }),
   };
 }
 
@@ -99,6 +378,7 @@ export async function sendEmail(
     to: string;
     subject: string;
     text: string;
+    html?: string;
   },
   options?: {
     dryRun?: boolean;
@@ -141,6 +421,7 @@ export async function sendEmail(
       to: input.to,
       subject: input.subject,
       text: input.text,
+      ...(input.html ? { html: input.html } : {}),
     });
 
     if (error) {
