@@ -38,6 +38,7 @@ import type {
   MemberOption,
 } from "@/lib/items/queries";
 import { formatDisplayDate } from "@/lib/dates";
+import { getCategoryVisual } from "@/lib/items/category-visuals";
 import { buildItemTitle } from "@/lib/items/title";
 import { itemFormSchema, type ItemFormValues } from "@/lib/validations/item";
 import type { OcrExtractedFields } from "@/lib/ocr";
@@ -395,11 +396,20 @@ export function ItemFormDialog({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__none__">Uncategorized</SelectItem>
-                      {categories.map((category) => (
-                        <SelectItem key={category.id} value={category.id}>
-                          {category.name}
-                        </SelectItem>
-                      ))}
+                      {categories.map((category) => {
+                        const Icon = getCategoryVisual(
+                          category.name,
+                          category.icon
+                        ).icon;
+                        return (
+                          <SelectItem key={category.id} value={category.id}>
+                            <span className="flex items-center gap-2">
+                              <Icon className="size-3.5 shrink-0 text-slate-500" />
+                              <span>{category.name}</span>
+                            </span>
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
                 )}

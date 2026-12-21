@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PencilIcon, PlusIcon, TagIcon, Trash2Icon, XIcon } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
+import { CategoryIconPicker } from "@/components/categories/category-icon-picker";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,7 +33,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getCategoryVisual } from "@/lib/items/category-visuals";
+import {
+  getCategoryVisual,
+  isCategoryIconKey,
+} from "@/lib/items/category-visuals";
 import {
   categorySchema,
   normalizeOffsets,
@@ -48,6 +52,7 @@ import {
 export type CategoryRow = {
   id: string;
   name: string;
+  icon: string | null;
   defaultOffsets: number[];
   itemCount: number;
 };
@@ -77,8 +82,14 @@ export function CategoriesClient({
     resolver: zodResolver(categorySchema),
     defaultValues: {
       name: "",
+      icon: null,
       defaultOffsets: [60, 30, 15, 7, 1],
     },
+  });
+
+  const [watchedName, watchedIcon] = useWatch({
+    control: form.control,
+    name: ["name", "icon"],
   });
 
   function syncOffsets(next: number[]) {
@@ -94,7 +105,7 @@ export function CategoriesClient({
     setNewOffsetInput("");
     const defaults = [60, 30, 15, 7, 1];
     setOffsetsList(defaults);
-    form.reset({ name: "", defaultOffsets: defaults });
+    form.reset({ name: "", icon: null, defaultOffsets: defaults });
     setDialogOpen(true);
   }
 
@@ -105,7 +116,11 @@ export function CategoriesClient({
     setNewOffsetInput("");
     const sorted = [...category.defaultOffsets].sort((a, b) => b - a);
     setOffsetsList(sorted);
-    form.reset({ name: category.name, defaultOffsets: sorted });
+    form.reset({
+      name: category.name,
+      icon: isCategoryIconKey(category.icon) ? category.icon : null,
+      defaultOffsets: sorted,
+    });
     setDialogOpen(true);
   }
 
@@ -209,7 +224,10 @@ export function CategoriesClient({
                 </TableHeader>
                 <TableBody>
                   {categories.map((category) => {
-                    const visual = getCategoryVisual(category.name);
+                    const visual = getCategoryVisual(
+                      category.name,
+                      category.icon
+                    );
                     const Icon = visual.icon;
 
                     return (
@@ -286,14 +304,15 @@ export function CategoriesClient({
       </Card>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <TagIcon className="size-4" />
               {editingCategory ? "Edit category" : "New category"}
             </DialogTitle>
             <DialogDescription>
-              Set the category name and reminder schedule in days before expiry.
+              Set the category name, icon, and reminder schedule in days before
+              expiry.
             </DialogDescription>
           </DialogHeader>
 
@@ -314,6 +333,25 @@ export function CategoriesClient({
               {form.formState.errors.name ? (
                 <p className="text-xs text-destructive">
                   {form.formState.errors.name.message}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Icon</Label>
+              <CategoryIconPicker
+                value={isCategoryIconKey(watchedIcon) ? watchedIcon : null}
+                onChange={(nextIcon) =>
+                  form.setValue("icon", nextIcon, {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  })
+                }
+                categoryName={watchedName ?? ""}
+              />
+              {form.formState.errors.icon ? (
+                <p className="text-xs text-destructive">
+                  {form.formState.errors.icon.message}
                 </p>
               ) : null}
             </div>

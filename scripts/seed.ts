@@ -16,6 +16,7 @@ async function main() {
       .values(
         SEED_CATEGORIES.map((category) => ({
           name: category.name,
+          icon: category.icon,
           defaultOffsets: [...category.defaultOffsets],
         }))
       )

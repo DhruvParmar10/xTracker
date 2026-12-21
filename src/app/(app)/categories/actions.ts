@@ -40,6 +40,7 @@ export async function createCategoryAction(
 
   await db.insert(categories).values({
     name: parsed.data.name,
+    icon: parsed.data.icon,
     defaultOffsets: parsed.data.defaultOffsets,
   });
 
@@ -82,6 +83,7 @@ export async function updateCategoryAction(
     .update(categories)
     .set({
       name: parsed.data.name,
+      icon: parsed.data.icon,
       defaultOffsets: parsed.data.defaultOffsets,
     })
     .where(eq(categories.id, categoryId))

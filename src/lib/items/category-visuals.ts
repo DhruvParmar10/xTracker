@@ -1,12 +1,280 @@
 import {
+  AwardIcon,
+  BabyIcon,
+  BikeIcon,
   BookOpenIcon,
+  BriefcaseIcon,
+  Building2Icon,
+  CalendarCheckIcon,
   CarIcon,
+  CreditCardIcon,
   FileBadge2Icon,
+  FileTextIcon,
+  GraduationCapIcon,
   HeartPulseIcon,
+  HomeIcon,
   IdCardIcon,
+  KeyRoundIcon,
+  LandmarkIcon,
+  LockIcon,
+  PawPrintIcon,
+  PillIcon,
+  PlaneIcon,
+  ReceiptIcon,
   ShieldCheckIcon,
+  SmartphoneIcon,
+  StethoscopeIcon,
+  TagIcon,
+  WalletIcon,
+  WifiIcon,
+  WrenchIcon,
+  ZapIcon,
   type LucideIcon,
 } from "lucide-react";
+
+export const CATEGORY_ICON_KEYS = [
+  "book-open",
+  "id-card",
+  "car",
+  "bike",
+  "shield-check",
+  "heart-pulse",
+  "stethoscope",
+  "pill",
+  "credit-card",
+  "landmark",
+  "wallet",
+  "receipt",
+  "home",
+  "building-2",
+  "file-badge",
+  "file-text",
+  "briefcase",
+  "graduation-cap",
+  "plane",
+  "zap",
+  "wifi",
+  "smartphone",
+  "wrench",
+  "key-round",
+  "calendar-check",
+  "award",
+  "paw-print",
+  "baby",
+  "lock",
+  "tag",
+] as const;
+
+export type CategoryIconKey = (typeof CATEGORY_ICON_KEYS)[number];
+
+export type CategoryIconOption = {
+  key: CategoryIconKey;
+  label: string;
+  icon: LucideIcon;
+  keywords: string;
+};
+
+export const CATEGORY_ICON_OPTIONS: readonly CategoryIconOption[] = [
+  {
+    key: "book-open",
+    label: "Passport / Book",
+    icon: BookOpenIcon,
+    keywords: "passport book travel id document",
+  },
+  {
+    key: "id-card",
+    label: "ID / Licence",
+    icon: IdCardIcon,
+    keywords: "id licence license driving card identity",
+  },
+  {
+    key: "car",
+    label: "Car / Vehicle",
+    icon: CarIcon,
+    keywords: "car vehicle auto rc insurance puc",
+  },
+  {
+    key: "bike",
+    label: "Bike / Scooter",
+    icon: BikeIcon,
+    keywords: "bike scooter motorcycle two wheeler vehicle",
+  },
+  {
+    key: "shield-check",
+    label: "Shield / Insurance",
+    icon: ShieldCheckIcon,
+    keywords: "shield insurance puc emission protection warranty",
+  },
+  {
+    key: "heart-pulse",
+    label: "Health",
+    icon: HeartPulseIcon,
+    keywords: "health medical insurance policy wellness",
+  },
+  {
+    key: "stethoscope",
+    label: "Medical Checkup",
+    icon: StethoscopeIcon,
+    keywords: "doctor checkup clinic dental medical",
+  },
+  {
+    key: "pill",
+    label: "Prescription",
+    icon: PillIcon,
+    keywords: "pill medicine prescription pharmacy",
+  },
+  {
+    key: "credit-card",
+    label: "Payment Card",
+    icon: CreditCardIcon,
+    keywords: "credit debit card bank payment atm visa mastercard",
+  },
+  {
+    key: "landmark",
+    label: "Bank / Tax",
+    icon: LandmarkIcon,
+    keywords: "bank tax finance govt government legal",
+  },
+  {
+    key: "wallet",
+    label: "Wallet / Billing",
+    icon: WalletIcon,
+    keywords: "wallet billing money membership fee",
+  },
+  {
+    key: "receipt",
+    label: "Receipt / Bill",
+    icon: ReceiptIcon,
+    keywords: "receipt invoice bill payment tax",
+  },
+  {
+    key: "home",
+    label: "Home / Lease",
+    icon: HomeIcon,
+    keywords: "home house rent lease property mortgage",
+  },
+  {
+    key: "building-2",
+    label: "Building / Office",
+    icon: Building2Icon,
+    keywords: "building office apartment flat commercial",
+  },
+  {
+    key: "file-badge",
+    label: "Certificate",
+    icon: FileBadge2Icon,
+    keywords: "certificate badge permit registration licence",
+  },
+  {
+    key: "file-text",
+    label: "Document",
+    icon: FileTextIcon,
+    keywords: "document file paper contract agreement",
+  },
+  {
+    key: "briefcase",
+    label: "Work / Business",
+    icon: BriefcaseIcon,
+    keywords: "work business job contract employment",
+  },
+  {
+    key: "graduation-cap",
+    label: "Education",
+    icon: GraduationCapIcon,
+    keywords: "education school college study degree fee",
+  },
+  {
+    key: "plane",
+    label: "Visa / Travel",
+    icon: PlaneIcon,
+    keywords: "plane flight visa travel trip immigration",
+  },
+  {
+    key: "zap",
+    label: "Utilities / Power",
+    icon: ZapIcon,
+    keywords: "zap power electricity energy gas utility",
+  },
+  {
+    key: "wifi",
+    label: "Internet / Telecom",
+    icon: WifiIcon,
+    keywords: "wifi internet broadband telecom plan",
+  },
+  {
+    key: "smartphone",
+    label: "Phone / Device",
+    icon: SmartphoneIcon,
+    keywords: "phone mobile device warranty recharge plan",
+  },
+  {
+    key: "wrench",
+    label: "Service / Maintenance",
+    icon: WrenchIcon,
+    keywords: "wrench service maintenance repair warranty amc",
+  },
+  {
+    key: "key-round",
+    label: "Keys / Access",
+    icon: KeyRoundIcon,
+    keywords: "key locker safe access permit pass",
+  },
+  {
+    key: "calendar-check",
+    label: "Subscription",
+    icon: CalendarCheckIcon,
+    keywords: "calendar subscription renewal appointment plan",
+  },
+  {
+    key: "award",
+    label: "Warranty / Award",
+    icon: AwardIcon,
+    keywords: "award warranty membership certification",
+  },
+  {
+    key: "paw-print",
+    label: "Pet / Vet",
+    icon: PawPrintIcon,
+    keywords: "pet dog cat vet vaccine vaccination",
+  },
+  {
+    key: "baby",
+    label: "Family / Kids",
+    icon: BabyIcon,
+    keywords: "baby child kid family birth school",
+  },
+  {
+    key: "lock",
+    label: "Security / Vault",
+    icon: LockIcon,
+    keywords: "lock security password safe vault",
+  },
+  {
+    key: "tag",
+    label: "Other / General",
+    icon: TagIcon,
+    keywords: "tag other general misc label",
+  },
+] as const;
+
+const CATEGORY_ICON_MAP = new Map<string, LucideIcon>(
+  CATEGORY_ICON_OPTIONS.map((option) => [option.key, option.icon])
+);
+
+export function isCategoryIconKey(
+  value: string | null | undefined
+): value is CategoryIconKey {
+  return typeof value === "string" && CATEGORY_ICON_MAP.has(value);
+}
+
+export function getCategoryIconByKey(
+  key: string | null | undefined
+): LucideIcon | null {
+  if (!key) {
+    return null;
+  }
+  return CATEGORY_ICON_MAP.get(key) ?? null;
+}
 
 export type CategoryVisual = {
   icon: LucideIcon;
@@ -97,20 +365,29 @@ const FALLBACK_TILES: CategoryVisual[] = [
 ];
 
 export function getCategoryVisual(
-  categoryName: string | null | undefined
+  categoryName: string | null | undefined,
+  iconKey?: string | null
 ): CategoryVisual {
   const normalized = categoryName?.trim() ?? "";
+  let baseVisual: CategoryVisual | undefined;
+
   for (const preset of CATEGORY_PRESETS) {
     if (preset.match.test(normalized)) {
-      return preset.visual;
+      baseVisual = preset.visual;
+      break;
     }
   }
 
-  let hash = 0;
-  for (let i = 0; i < normalized.length; i += 1) {
-    hash = (hash * 31 + normalized.charCodeAt(i)) % FALLBACK_TILES.length;
+  if (!baseVisual) {
+    let hash = 0;
+    for (let i = 0; i < normalized.length; i += 1) {
+      hash = (hash * 31 + normalized.charCodeAt(i)) % FALLBACK_TILES.length;
+    }
+    baseVisual = FALLBACK_TILES[Math.abs(hash) % FALLBACK_TILES.length];
   }
-  return FALLBACK_TILES[Math.abs(hash) % FALLBACK_TILES.length];
+
+  const customIcon = getCategoryIconByKey(iconKey);
+  return customIcon ? { ...baseVisual, icon: customIcon } : baseVisual;
 }
 
 export function getMemberAvatarTint(name: string): string {

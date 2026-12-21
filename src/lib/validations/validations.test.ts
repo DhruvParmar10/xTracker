@@ -74,7 +74,7 @@ describe("memberFormSchema", () => {
 });
 
 describe("categorySchema", () => {
-  it("deduplicates and sorts offsets descending", () => {
+  it("deduplicates and sorts offsets descending and defaults icon to null", () => {
     expect(normalizeOffsets("7, 30, 7, 1, 60")).toEqual([60, 30, 7, 1]);
     const parsed = categorySchema.parse({
       name: "  Passport ",
@@ -82,8 +82,26 @@ describe("categorySchema", () => {
     });
     expect(parsed).toEqual({
       name: "Passport",
+      icon: null,
       defaultOffsets: [180, 90, 30, 7, 1],
     });
+  });
+
+  it("accepts valid icon keys and rejects unknown ones", () => {
+    const parsed = categorySchema.parse({
+      name: "Credit card",
+      icon: "credit-card",
+      defaultOffsets: [30, 7, 1],
+    });
+    expect(parsed.icon).toBe("credit-card");
+
+    expect(
+      categorySchema.safeParse({
+        name: "Test",
+        icon: "not-a-real-icon",
+        defaultOffsets: [30],
+      }).success
+    ).toBe(false);
   });
 
   it("rejects empty or invalid offsets", () => {

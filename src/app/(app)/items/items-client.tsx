@@ -280,11 +280,17 @@ export function ItemsClient({
           <SelectContent>
             <SelectItem value="all">All categories</SelectItem>
             <SelectItem value="uncategorized">Uncategorized</SelectItem>
-            {categories.map((category) => (
-              <SelectItem key={category.id} value={category.id}>
-                {category.name}
-              </SelectItem>
-            ))}
+            {categories.map((category) => {
+              const Icon = getCategoryVisual(category.name, category.icon).icon;
+              return (
+                <SelectItem key={category.id} value={category.id}>
+                  <span className="flex items-center gap-2">
+                    <Icon className="size-3.5 shrink-0 text-slate-500" />
+                    <span>{category.name}</span>
+                  </span>
+                </SelectItem>
+              );
+            })}
           </SelectContent>
         </Select>
 
@@ -343,7 +349,10 @@ export function ItemsClient({
                 </TableHeader>
                 <TableBody>
                   {filteredItems.map((item) => {
-                    const visual = getCategoryVisual(item.categoryName);
+                    const visual = getCategoryVisual(
+                      item.categoryName,
+                      item.categoryIcon
+                    );
                     const Icon = visual.icon;
 
                     return (

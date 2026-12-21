@@ -71,6 +71,7 @@ export const categories = pgTable(
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
     name: text().notNull(),
+    icon: text(),
     defaultOffsets: integer("default_offsets")
       .array()
       .default([60, 30, 15, 7, 1])
@@ -87,6 +88,10 @@ export const categories = pgTable(
     check(
       "categories_default_offsets_check",
       sql`cardinality(default_offsets) > 0`
+    ),
+    check(
+      "categories_icon_check",
+      sql`(icon IS NULL) OR ((char_length(icon) <= 40) AND (icon ~ '^[a-z0-9-]+$'::text))`
     ),
   ]
 );

@@ -159,6 +159,11 @@ export function DashboardClient({
     [activeItems, categories, today]
   );
 
+  const categoryIconById = useMemo(
+    () => new Map(categories.map((c) => [c.id, c.icon ?? null])),
+    [categories]
+  );
+
   const filteredItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) {
@@ -550,7 +555,10 @@ export function DashboardClient({
               ) : (
                 <div className="divide-y divide-slate-100 border-t border-slate-100">
                   {filteredItems.map((item) => {
-                    const visual = getCategoryVisual(item.categoryName);
+                    const visual = getCategoryVisual(
+                      item.categoryName,
+                      item.categoryIcon
+                    );
                     const Icon = visual.icon;
 
                     return (
@@ -674,7 +682,10 @@ export function DashboardClient({
                 </p>
               ) : (
                 categoryBreakdown.slice(0, 5).map((entry) => {
-                  const visual = getCategoryVisual(entry.categoryName);
+                  const visual = getCategoryVisual(
+                    entry.categoryName,
+                    categoryIconById.get(entry.categoryId) ?? null
+                  );
                   const Icon = visual.icon;
                   return (
                     <div

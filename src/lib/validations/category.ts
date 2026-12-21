@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CATEGORY_ICON_KEYS } from "@/lib/items/category-visuals";
 
 /** Parse a comma-separated string or number array into unique positive day offsets sorted descending. */
 export function normalizeOffsets(input: string | number[]): number[] {
@@ -28,12 +29,19 @@ export const offsetsListSchema = z
     "Enter at least one whole day between 1 and 3650 (e.g. 60, 30, 15, 7, 1)"
   );
 
+export const categoryIconSchema = z
+  .enum(CATEGORY_ICON_KEYS)
+  .nullable()
+  .optional()
+  .transform((value) => value ?? null);
+
 export const categorySchema = z.object({
   name: z
     .string()
     .trim()
     .min(1, "Category name is required")
     .max(80, "Name is too long"),
+  icon: categoryIconSchema,
   defaultOffsets: offsetsListSchema,
 });
 

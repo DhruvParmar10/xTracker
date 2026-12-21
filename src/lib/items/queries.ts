@@ -18,6 +18,7 @@ export type ItemListRecord = {
   ownerName: string;
   categoryId: string | null;
   categoryName: string | null;
+  categoryIcon?: string | null;
   idLast4: string | null;
   issueDate: string | null;
   expiryDate: string;
@@ -51,12 +52,14 @@ export type RenewalHistoryRecord = {
 export type CategoryOption = {
   id: string;
   name: string;
+  icon?: string | null;
   defaultOffsets: number[];
 };
 
 export type CategorySummaryRecord = {
   id: string;
   name: string;
+  icon: string | null;
   defaultOffsets: number[];
   itemCount: number;
 };
@@ -88,6 +91,7 @@ export async function getItemsPageData(): Promise<{
         .select({
           id: categories.id,
           name: categories.name,
+          icon: categories.icon,
           defaultOffsets: categories.defaultOffsets,
         })
         .from(categories)
@@ -109,6 +113,7 @@ export async function getItemsPageData(): Promise<{
 
   const memberNameById = new Map(memberRows.map((m) => [m.id, m.name]));
   const categoryNameById = new Map(categoryRows.map((c) => [c.id, c.name]));
+  const categoryIconById = new Map(categoryRows.map((c) => [c.id, c.icon]));
 
   const watchersByItem = new Map<string, string[]>();
   for (const w of watcherRows) {
@@ -150,6 +155,9 @@ export async function getItemsPageData(): Promise<{
       categoryId: item.categoryId,
       categoryName: item.categoryId
         ? (categoryNameById.get(item.categoryId) ?? null)
+        : null,
+      categoryIcon: item.categoryId
+        ? (categoryIconById.get(item.categoryId) ?? null)
         : null,
       idLast4: item.idLast4,
       issueDate: item.issueDate,
@@ -204,6 +212,7 @@ export async function getCategoriesPageData(): Promise<
     .select({
       id: categories.id,
       name: categories.name,
+      icon: categories.icon,
       defaultOffsets: categories.defaultOffsets,
       itemCount: sql<number>`count(${items.id})::int`,
     })
