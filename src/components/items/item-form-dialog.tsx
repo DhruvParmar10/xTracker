@@ -74,6 +74,7 @@ function buildDefaults(
       categoryId: editingItem.categoryId ?? "",
       idLast4: editingItem.idLast4 ?? "",
       issueDate: editingItem.issueDate ?? "",
+      lastPremiumDueDate: editingItem.lastPremiumDueDate ?? "",
       expiryDate: editingItem.expiryDate,
       amount: editingItem.amount !== null ? String(editingItem.amount) : "",
       paymentFrequency: editingItem.paymentFrequency,
@@ -92,6 +93,7 @@ function buildDefaults(
       categoryId: ocrDraft.categoryId ?? "",
       idLast4: ocrDraft.idLast4 ?? "",
       issueDate: ocrDraft.issueDate ?? "",
+      lastPremiumDueDate: "",
       expiryDate: ocrDraft.expiryDate ?? "",
       amount: "",
       paymentFrequency: "one_time",
@@ -107,6 +109,7 @@ function buildDefaults(
     categoryId: "",
     idLast4: "",
     issueDate: "",
+    lastPremiumDueDate: "",
     expiryDate: "",
     amount: "",
     paymentFrequency: "one_time",
@@ -181,7 +184,12 @@ export function ItemFormDialog({
     setFormError(null);
     const payload: ItemFormValues = showPaymentFields
       ? values
-      : { ...values, amount: "", paymentFrequency: "one_time" };
+      : {
+          ...values,
+          lastPremiumDueDate: "",
+          amount: "",
+          paymentFrequency: "one_time",
+        };
 
     startTransition(async () => {
       const result = editingItem
@@ -464,7 +472,9 @@ export function ItemFormDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="item-expiry-date">Expiry / due date</Label>
+              <Label htmlFor="item-expiry-date">
+                {showPaymentFields ? "Maturity date" : "Expiry / due date"}
+              </Label>
               <Controller
                 control={form.control}
                 name="expiryDate"
@@ -486,62 +496,91 @@ export function ItemFormDialog({
           </div>
 
           {showPaymentFields ? (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
               <div className="space-y-1.5">
-                <Label htmlFor="item-amount">
-                  Premium / amount ₹ (optional)
+                <Label htmlFor="item-last-premium-due">
+                  Last premium due date (optional)
                 </Label>
-                <Input
-                  id="item-amount"
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="e.g. 12573"
-                  {...form.register("amount")}
+                <Controller
+                  control={form.control}
+                  name="lastPremiumDueDate"
+                  render={({ field }) => (
+                    <DateInput
+                      id="item-last-premium-due"
+                      value={typeof field.value === "string" ? field.value : ""}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                    />
+                  )}
                 />
-                {form.formState.errors.amount ? (
+                <p className="text-xs text-slate-500">
+                  Final date a premium is payable. Reminders fire for both last
+                  premium due and maturity date.
+                </p>
+                {form.formState.errors.lastPremiumDueDate ? (
                   <p className="text-xs text-destructive">
-                    {form.formState.errors.amount.message}
+                    {form.formState.errors.lastPremiumDueDate.message}
                   </p>
                 ) : null}
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="item-frequency">Payment term</Label>
-                <Controller
-                  control={form.control}
-                  name="paymentFrequency"
-                  render={({ field }) => (
-                    <Select
-                      value={field.value ?? "one_time"}
-                      onValueChange={(val) => {
-                        if (val) field.onChange(val);
-                      }}
-                    >
-                      <SelectTrigger id="item-frequency" className="w-full">
-                        <SelectValue>
-                          {(val) =>
-                            PAYMENT_FREQUENCY_LABELS[
-                              (val ??
-                                "one_time") as keyof typeof PAYMENT_FREQUENCY_LABELS
-                            ] ?? PAYMENT_FREQUENCY_LABELS.one_time
-                          }
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {PAYMENT_FREQUENCIES.map((freq) => (
-                          <SelectItem key={freq} value={freq}>
-                            {PAYMENT_FREQUENCY_LABELS[freq]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                {form.formState.errors.paymentFrequency ? (
-                  <p className="text-xs text-destructive">
-                    {form.formState.errors.paymentFrequency.message}
-                  </p>
-                ) : null}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="item-amount">
+                    Premium / amount ₹ (optional)
+                  </Label>
+                  <Input
+                    id="item-amount"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="e.g. 12573"
+                    {...form.register("amount")}
+                  />
+                  {form.formState.errors.amount ? (
+                    <p className="text-xs text-destructive">
+                      {form.formState.errors.amount.message}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="item-frequency">Payment term</Label>
+                  <Controller
+                    control={form.control}
+                    name="paymentFrequency"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value ?? "one_time"}
+                        onValueChange={(val) => {
+                          if (val) field.onChange(val);
+                        }}
+                      >
+                        <SelectTrigger id="item-frequency" className="w-full">
+                          <SelectValue>
+                            {(val) =>
+                              PAYMENT_FREQUENCY_LABELS[
+                                (val ??
+                                  "one_time") as keyof typeof PAYMENT_FREQUENCY_LABELS
+                              ] ?? PAYMENT_FREQUENCY_LABELS.one_time
+                            }
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {PAYMENT_FREQUENCIES.map((freq) => (
+                            <SelectItem key={freq} value={freq}>
+                              {PAYMENT_FREQUENCY_LABELS[freq]}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  {form.formState.errors.paymentFrequency ? (
+                    <p className="text-xs text-destructive">
+                      {form.formState.errors.paymentFrequency.message}
+                    </p>
+                  ) : null}
+                </div>
               </div>
             </div>
           ) : null}

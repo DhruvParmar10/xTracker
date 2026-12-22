@@ -2,11 +2,14 @@ import { diffDays } from "@/lib/dates";
 
 export const DEFAULT_REMINDER_OFFSETS = [60, 30, 15, 7, 1] as const;
 
+export type ReminderDateKind = "expiry" | "last_premium" | "maturity";
+
 export type ReminderItemInput = {
   id: string;
   ownerMemberId: string;
   categoryId: string | null;
-  expiryDate: string; // YYYY-MM-DD
+  lastPremiumDueDate?: string | null; // YYYY-MM-DD (optional, e.g. LIC)
+  expiryDate: string; // YYYY-MM-DD (maturity date for LIC)
   offsetsOverride: number[] | null;
 };
 
@@ -31,6 +34,7 @@ export type DueReminder = {
   itemId: string;
   memberId: string;
   expiryDate: string;
+  dateKind?: ReminderDateKind;
   daysLeft: number;
   daysBefore: number;
   kind: "upcoming" | "expired";
@@ -116,39 +120,52 @@ export function computeDueReminders(input: {
   const due: DueReminder[] = [];
 
   for (const item of input.items) {
-    const daysLeft = diffDays(item.expiryDate, input.today);
     const offsets = resolveItemOffsets(item, input.categoryOffsets);
-    const match = matchReminderSchedule(daysLeft, offsets);
+    const targets: Array<{ date: string; dateKind: ReminderDateKind }> =
+      item.lastPremiumDueDate
+        ? item.lastPremiumDueDate !== item.expiryDate
+          ? [
+              { date: item.lastPremiumDueDate, dateKind: "last_premium" },
+              { date: item.expiryDate, dateKind: "maturity" },
+            ]
+          : [{ date: item.expiryDate, dateKind: "maturity" }]
+        : [{ date: item.expiryDate, dateKind: "expiry" }];
 
-    if (!match) {
-      continue;
-    }
-
-    // Rule 5 & 6: owner + watchers, deduplicated so at most 1 reminder per item per member per run.
+    // Rule 5 & 6: owner + watchers, deduplicated per item, member, target date, and offset.
     const recipientIds = new Set<string>([
       item.ownerMemberId,
       ...(watchersByItem.get(item.id) ?? []),
     ]);
 
-    for (const memberId of recipientIds) {
-      if (!alertsEnabledByMember.get(memberId)) {
+    for (const target of targets) {
+      const daysLeft = diffDays(target.date, input.today);
+      const match = matchReminderSchedule(daysLeft, offsets);
+
+      if (!match) {
         continue;
       }
 
-      const candidate: DueReminder = {
-        itemId: item.id,
-        memberId,
-        expiryDate: item.expiryDate,
-        daysLeft,
-        daysBefore: match.daysBefore,
-        kind: match.kind,
-      };
+      for (const memberId of recipientIds) {
+        if (!alertsEnabledByMember.get(memberId)) {
+          continue;
+        }
 
-      if (sentKeys.has(makeSentKey(candidate))) {
-        continue;
+        const candidate: DueReminder = {
+          itemId: item.id,
+          memberId,
+          expiryDate: target.date,
+          dateKind: target.dateKind,
+          daysLeft,
+          daysBefore: match.daysBefore,
+          kind: match.kind,
+        };
+
+        if (sentKeys.has(makeSentKey(candidate))) {
+          continue;
+        }
+
+        due.push(candidate);
       }
-
-      due.push(candidate);
     }
   }
 

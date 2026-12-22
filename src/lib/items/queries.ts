@@ -22,6 +22,7 @@ export type ItemListRecord = {
   categoryIcon?: string | null;
   idLast4: string | null;
   issueDate: string | null;
+  lastPremiumDueDate?: string | null;
   expiryDate: string;
   amount: number | null;
   paymentFrequency: PaymentFrequency;
@@ -167,6 +168,7 @@ export async function getItemsPageData(): Promise<{
         : null,
       idLast4: item.idLast4,
       issueDate: item.issueDate,
+      lastPremiumDueDate: item.lastPremiumDueDate,
       expiryDate: item.expiryDate,
       amount:
         parsedAmount !== null && Number.isFinite(parsedAmount)

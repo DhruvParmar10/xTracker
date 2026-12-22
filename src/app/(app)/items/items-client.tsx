@@ -360,15 +360,50 @@ export function ItemsClient({
                           )}
                         </TableCell>
                         <TableCell>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-xs text-slate-700 tabular-nums">
-                              {formatDisplayDate(item.expiryDate)}
-                            </span>
-                            <ExpiryBadge
-                              expiryDate={item.expiryDate}
-                              today={today}
-                            />
-                          </div>
+                          {item.lastPremiumDueDate &&
+                          item.lastPremiumDueDate !== item.expiryDate ? (
+                            <div className="space-y-1.5">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-[11px] text-slate-500">
+                                  Last due
+                                </span>
+                                <span className="font-mono text-xs text-slate-700 tabular-nums">
+                                  {formatDisplayDate(item.lastPremiumDueDate)}
+                                </span>
+                                <ExpiryBadge
+                                  expiryDate={item.lastPremiumDueDate}
+                                  today={today}
+                                />
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-[11px] text-slate-500">
+                                  Maturity
+                                </span>
+                                <span className="font-mono text-xs text-slate-700 tabular-nums">
+                                  {formatDisplayDate(item.expiryDate)}
+                                </span>
+                                <ExpiryBadge
+                                  expiryDate={item.expiryDate}
+                                  today={today}
+                                />
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-2">
+                              {item.lastPremiumDueDate ? (
+                                <span className="text-[11px] text-slate-500">
+                                  Maturity
+                                </span>
+                              ) : null}
+                              <span className="font-mono text-xs text-slate-700 tabular-nums">
+                                {formatDisplayDate(item.expiryDate)}
+                              </span>
+                              <ExpiryBadge
+                                expiryDate={item.expiryDate}
+                                today={today}
+                              />
+                            </div>
+                          )}
                         </TableCell>
                         <TableCell>
                           {item.amount !== null ? (

@@ -273,4 +273,84 @@ describe("financial-year helpers", () => {
     expect(getCompactCategoryLabel("Passport")).toBe("Pass");
     expect(getCompactCategoryLabel(null, "SBI POLICY")).toBe("SBI");
   });
+
+  it("splits LIC lastPremiumDueDate from maturity date (expiryDate) in FY projections", () => {
+    const licItem = makeItem({
+      id: "lic-split",
+      title: "LIC Jeevan Anand",
+      issueDate: "2020-01-10",
+      lastPremiumDueDate: "2030-01-10",
+      expiryDate: "2035-06-15",
+      amount: 12000,
+      paymentFrequency: "yearly",
+    });
+
+    // FY 2029-30: anchors to January (lastPremiumDueDate), NOT June (maturity)
+    const lastPremiumMatrix = buildFinancialYearMatrix({
+      items: [licItem],
+      members: [{ id: "m-1", name: "Dhruv" }],
+      fyStartYear: 2029,
+      today: "2029-12-20",
+    });
+    expect(lastPremiumMatrix.grandTotalAmount).toBe(12000);
+    expect(lastPremiumMatrix.people[0]?.monthTotals["2030-01"]?.amount).toBe(
+      12000
+    );
+    expect(
+      lastPremiumMatrix.people[0]?.monthTotals["2030-01"]?.entries[0]?.eventKind
+    ).toBe("last_premium");
+    expect(lastPremiumMatrix.people[0]?.monthTotals["2029-06"]?.count).toBe(0);
+
+    // FY 2032-33: paid-up period between lastPremiumDueDate and maturity
+    const paidUpMatrix = buildFinancialYearMatrix({
+      items: [licItem],
+      members: [{ id: "m-1", name: "Dhruv" }],
+      fyStartYear: 2032,
+      today: "2032-05-01",
+    });
+    expect(paidUpMatrix.grandTotalAmount).toBe(0);
+    expect(paidUpMatrix.totalDueEvents).toBe(0);
+
+    // FY 2035-36: maturity renders without adding a premium amount
+    const maturityMatrix = buildFinancialYearMatrix({
+      items: [licItem],
+      members: [{ id: "m-1", name: "Dhruv" }],
+      fyStartYear: 2035,
+      today: "2035-06-01",
+    });
+    expect(maturityMatrix.grandTotalAmount).toBe(0);
+    expect(maturityMatrix.totalDueEvents).toBe(1);
+    expect(
+      maturityMatrix.people[0]?.monthTotals["2035-06"]?.entries[0]
+    ).toMatchObject({
+      eventKind: "maturity",
+      amount: null,
+      expiryDate: "2035-06-15",
+      band: "red",
+    });
+  });
+
+  it("keeps premium amount when lastPremiumDueDate and maturity fall in the same month", () => {
+    const sameMonthItem = makeItem({
+      id: "lic-same-month",
+      issueDate: "2020-01-05",
+      lastPremiumDueDate: "2030-01-05",
+      expiryDate: "2030-01-25",
+      amount: 10000,
+      paymentFrequency: "yearly",
+    });
+
+    const matrix = buildFinancialYearMatrix({
+      items: [sameMonthItem],
+      members: [{ id: "m-1", name: "Dhruv" }],
+      fyStartYear: 2029,
+      today: "2029-12-20",
+    });
+    expect(matrix.grandTotalAmount).toBe(10000);
+    expect(matrix.people[0]?.monthTotals["2030-01"]?.entries[0]).toMatchObject({
+      eventKind: "last_premium",
+      amount: 10000,
+      maturityDate: "2030-01-25",
+    });
+  });
 });

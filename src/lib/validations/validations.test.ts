@@ -136,6 +136,7 @@ describe("itemFormSchema and renewItemSchema", () => {
       categoryId,
       idLast4: "98AB",
       issueDate: "2026-01-01",
+      lastPremiumDueDate: null,
       expiryDate: "2027-01-01",
       amount: 12573.5,
       paymentFrequency: "yearly",
@@ -219,6 +220,69 @@ describe("itemFormSchema and renewItemSchema", () => {
         ownerMemberId: ownerId,
         issueDate: "2027-02-01",
         expiryDate: "2027-01-01",
+      }).success
+    ).toBe(false);
+  });
+
+  it("validates LIC lastPremiumDueDate between issueDate and maturity date (expiryDate)", () => {
+    const valid = itemFormSchema.parse({
+      title: "LIC Policy",
+      ownerMemberId: ownerId,
+      categoryId: "",
+      idLast4: "",
+      issueDate: "01-01-2020",
+      lastPremiumDueDate: "01-01-2035",
+      expiryDate: "01-01-2040",
+      amount: "12000",
+      paymentFrequency: "yearly",
+      offsetsOverride: "",
+      notes: "",
+    });
+    expect(valid.lastPremiumDueDate).toBe("2035-01-01");
+    expect(valid.expiryDate).toBe("2040-01-01");
+
+    // Equal to maturity date is allowed
+    expect(
+      itemFormSchema.safeParse({
+        title: "LIC Policy",
+        ownerMemberId: ownerId,
+        categoryId: "",
+        idLast4: "",
+        issueDate: "2020-01-01",
+        lastPremiumDueDate: "2040-01-01",
+        expiryDate: "2040-01-01",
+        offsetsOverride: "",
+        notes: "",
+      }).success
+    ).toBe(true);
+
+    // After maturity date is rejected
+    expect(
+      itemFormSchema.safeParse({
+        title: "LIC Policy",
+        ownerMemberId: ownerId,
+        categoryId: "",
+        idLast4: "",
+        issueDate: "2020-01-01",
+        lastPremiumDueDate: "2041-01-01",
+        expiryDate: "2040-01-01",
+        offsetsOverride: "",
+        notes: "",
+      }).success
+    ).toBe(false);
+
+    // Before issue date is rejected
+    expect(
+      itemFormSchema.safeParse({
+        title: "LIC Policy",
+        ownerMemberId: ownerId,
+        categoryId: "",
+        idLast4: "",
+        issueDate: "2020-01-01",
+        lastPremiumDueDate: "2019-12-31",
+        expiryDate: "2040-01-01",
+        offsetsOverride: "",
+        notes: "",
       }).success
     ).toBe(false);
   });

@@ -108,6 +108,51 @@ describe("buildReminderEmail", () => {
     expect(email.html).toContain("<br />");
     expect(email.html).not.toContain('href="javascript:');
   });
+
+  it("uses distinct copy for LIC last_premium and maturity reminders", () => {
+    const lastPremium = buildReminderEmail({
+      itemTitle: "Dhruv · LIC Policy · ••4821",
+      categoryName: "LIC",
+      ownerName: "Dhruv",
+      expiryDate: "2035-01-10",
+      dateKind: "last_premium",
+      daysLeft: 7,
+      kind: "upcoming",
+    });
+    expect(lastPremium.subject).toBe(
+      "[Reminder] Dhruv · LIC Policy last premium due in 7 days"
+    );
+    expect(lastPremium.text).toContain("Last premium due: 10-01-2035");
+    expect(lastPremium.text).not.toContain("4821");
+
+    const maturity = buildReminderEmail({
+      itemTitle: "Dhruv · LIC Policy · ••4821",
+      categoryName: "LIC",
+      ownerName: "Dhruv",
+      expiryDate: "2040-01-10",
+      dateKind: "maturity",
+      daysLeft: 0,
+      kind: "upcoming",
+    });
+    expect(maturity.subject).toBe(
+      "[Due today] Dhruv · LIC Policy matures today (10-01-2040)"
+    );
+    expect(maturity.text).toContain("Maturity date (today): 10-01-2040");
+
+    const matured = buildReminderEmail({
+      itemTitle: "Dhruv · LIC Policy",
+      categoryName: "LIC",
+      ownerName: "Dhruv",
+      expiryDate: "2040-01-10",
+      dateKind: "maturity",
+      daysLeft: -7,
+      kind: "expired",
+    });
+    expect(matured.subject).toBe(
+      "[Overdue] Dhruv · LIC Policy matured 7 days ago"
+    );
+    expect(matured.html).toContain("Maturity date");
+  });
 });
 
 describe("formatNotesHtml", () => {

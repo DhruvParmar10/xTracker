@@ -36,15 +36,28 @@ type FyTrackerTableProps = {
   onRenewItem: (item: ItemListRecord) => void;
 };
 
+function describeCellEvent(entry: FyCellEntry): string {
+  if (entry.eventKind === "maturity") {
+    return `Maturity ${formatDisplayDate(entry.expiryDate)}`;
+  }
+  if (entry.eventKind === "last_premium") {
+    const maturityNote = entry.maturityDate
+      ? ` · Maturity ${formatDisplayDate(entry.maturityDate)}`
+      : "";
+    return `Last premium due ${formatDisplayDate(entry.expiryDate)}${maturityNote}`;
+  }
+  if (entry.isAnchorExpiry) {
+    return `Due ${formatDisplayDate(entry.expiryDate)}`;
+  }
+  return getFrequencyShortLabel(entry.paymentFrequency);
+}
+
 function buildSummaryTooltip(entries: ReadonlyArray<FyCellEntry>): string {
   return entries
     .map((entry) => {
       const amountPart =
         entry.amount !== null ? ` · ${formatInr(entry.amount)}` : "";
-      const duePart = entry.isAnchorExpiry
-        ? ` (Due ${formatDisplayDate(entry.expiryDate)})`
-        : ` (${getFrequencyShortLabel(entry.paymentFrequency)})`;
-      return `${entry.title}${amountPart}${duePart}`;
+      return `${entry.title}${amountPart} (${describeCellEvent(entry)})`;
     })
     .join("\n");
 }
@@ -349,13 +362,15 @@ export function FyTrackerTable({
                                                     : visual.badgeClass
                                               )}
                                             >
-                                              {getCompactCategoryLabel(
-                                                entry.categoryName,
-                                                stripOwnerPrefix(
-                                                  entry.title,
-                                                  person.memberName
-                                                )
-                                              )}
+                                              {entry.eventKind === "maturity"
+                                                ? "Maturity"
+                                                : getCompactCategoryLabel(
+                                                    entry.categoryName,
+                                                    stripOwnerPrefix(
+                                                      entry.title,
+                                                      person.memberName
+                                                    )
+                                                  )}
                                             </span>
                                           );
                                         })}
@@ -478,7 +493,7 @@ export function FyTrackerTable({
                                       key={slot.monthKey}
                                       title={
                                         cell
-                                          ? `${item.title}${cell.amount !== null ? ` · ${formatInr(cell.amount)}` : ""} · ${cell.isAnchorExpiry ? `Due ${formatDisplayDate(cell.expiryDate)}` : `Scheduled (${getFrequencyShortLabel(cell.paymentFrequency)})`}`
+                                          ? `${item.title}${cell.amount !== null ? ` · ${formatInr(cell.amount)}` : ""} · ${describeCellEvent(cell)}`
                                           : undefined
                                       }
                                       className={cn(
@@ -521,13 +536,15 @@ export function FyTrackerTable({
                                             )}
                                           >
                                             <span className="text-[10px] font-semibold">
-                                              {getCompactCategoryLabel(
-                                                cell.categoryName,
-                                                stripOwnerPrefix(
-                                                  item.title,
-                                                  person.memberName
-                                                )
-                                              )}
+                                              {cell.eventKind === "maturity"
+                                                ? "Maturity"
+                                                : getCompactCategoryLabel(
+                                                    cell.categoryName,
+                                                    stripOwnerPrefix(
+                                                      item.title,
+                                                      person.memberName
+                                                    )
+                                                  )}
                                             </span>
                                             <span className="font-mono text-[10px] opacity-80">
                                               {formatDisplayDate(

@@ -37,6 +37,7 @@ describe("computeDueReminders", () => {
         itemId: "item-1",
         memberId: memberA.id,
         expiryDate: "2026-07-01",
+        dateKind: "expiry",
         daysLeft: 30,
         daysBefore: 30,
         kind: "upcoming",
@@ -80,6 +81,7 @@ describe("computeDueReminders", () => {
         itemId: "item-1",
         memberId: memberA.id,
         expiryDate: "2026-07-15",
+        dateKind: "expiry",
         daysLeft: 44,
         daysBefore: 45,
         kind: "upcoming",
@@ -106,6 +108,7 @@ describe("computeDueReminders", () => {
         itemId: "item-1",
         memberId: memberA.id,
         expiryDate: "2026-06-01",
+        dateKind: "expiry",
         daysLeft: 0,
         daysBefore: 0,
         kind: "upcoming",
@@ -146,6 +149,7 @@ describe("computeDueReminders", () => {
         itemId: "item-minus-7",
         memberId: memberA.id,
         expiryDate: "2026-05-25",
+        dateKind: "expiry",
         daysLeft: -7,
         daysBefore: -7,
         kind: "expired",
@@ -154,6 +158,7 @@ describe("computeDueReminders", () => {
         itemId: "item-minus-14",
         memberId: memberA.id,
         expiryDate: "2026-05-18",
+        dateKind: "expiry",
         daysLeft: -14,
         daysBefore: -14,
         kind: "expired",
@@ -187,6 +192,7 @@ describe("computeDueReminders", () => {
         itemId: "item-grace-2",
         memberId: memberA.id,
         expiryDate: "2026-06-06",
+        dateKind: "expiry",
         daysLeft: 5,
         daysBefore: 7,
         kind: "upcoming",
@@ -195,6 +201,7 @@ describe("computeDueReminders", () => {
         itemId: "item-overlap",
         memberId: memberA.id,
         expiryDate: "2026-06-02",
+        dateKind: "expiry",
         daysLeft: 1,
         daysBefore: 1,
         kind: "upcoming",
@@ -255,6 +262,7 @@ describe("computeDueReminders", () => {
         itemId: "item-1",
         memberId: memberB.id,
         expiryDate: "2026-06-08",
+        dateKind: "expiry",
         daysLeft: 7,
         daysBefore: 7,
         kind: "upcoming",
@@ -282,6 +290,7 @@ describe("computeDueReminders", () => {
         itemId: "active-item",
         memberId: memberA.id,
         expiryDate: "2026-06-08",
+        dateKind: "expiry",
         daysLeft: 7,
         daysBefore: 7,
         kind: "upcoming",
@@ -364,10 +373,101 @@ describe("computeDueReminders", () => {
         itemId: "item-1",
         memberId: memberA.id,
         expiryDate: "2027-06-01",
+        dateKind: "expiry",
         daysLeft: 7,
         daysBefore: 7,
         kind: "upcoming",
       },
     ]);
+  });
+
+  it("reminds on both lastPremiumDueDate and maturity date (expiryDate) separately without duplicating when equal", () => {
+    const dual = computeDueReminders({
+      ...baseInput,
+      today: "2035-01-03",
+      items: [
+        {
+          id: "lic-1",
+          ownerMemberId: memberA.id,
+          categoryId: null,
+          lastPremiumDueDate: "2035-01-10", // 7 days left
+          expiryDate: "2035-02-02", // 30 days left
+          offsetsOverride: [30, 7],
+        },
+      ],
+    });
+    expect(dual).toEqual([
+      {
+        itemId: "lic-1",
+        memberId: memberA.id,
+        expiryDate: "2035-01-10",
+        dateKind: "last_premium",
+        daysLeft: 7,
+        daysBefore: 7,
+        kind: "upcoming",
+      },
+      {
+        itemId: "lic-1",
+        memberId: memberA.id,
+        expiryDate: "2035-02-02",
+        dateKind: "maturity",
+        daysLeft: 30,
+        daysBefore: 30,
+        kind: "upcoming",
+      },
+    ]);
+
+    // When lastPremiumDueDate equals maturity date, only one reminder fires
+    const same = computeDueReminders({
+      ...baseInput,
+      today: "2035-01-03",
+      items: [
+        {
+          id: "lic-2",
+          ownerMemberId: memberA.id,
+          categoryId: null,
+          lastPremiumDueDate: "2035-01-10",
+          expiryDate: "2035-01-10",
+          offsetsOverride: [7],
+        },
+      ],
+    });
+    expect(same).toEqual([
+      {
+        itemId: "lic-2",
+        memberId: memberA.id,
+        expiryDate: "2035-01-10",
+        dateKind: "maturity",
+        daysLeft: 7,
+        daysBefore: 7,
+        kind: "upcoming",
+      },
+    ]);
+
+    // Dedupe for lastPremiumDueDate does not suppress maturity reminder
+    const afterLastSent = computeDueReminders({
+      ...baseInput,
+      today: "2035-01-03",
+      items: [
+        {
+          id: "lic-1",
+          ownerMemberId: memberA.id,
+          categoryId: null,
+          lastPremiumDueDate: "2035-01-10",
+          expiryDate: "2035-02-02",
+          offsetsOverride: [30, 7],
+        },
+      ],
+      sentLog: [
+        {
+          itemId: "lic-1",
+          memberId: memberA.id,
+          expiryDate: "2035-01-10",
+          daysBefore: 7,
+        },
+      ],
+    });
+    expect(afterLastSent).toHaveLength(1);
+    expect(afterLastSent[0]?.dateKind).toBe("maturity");
   });
 });

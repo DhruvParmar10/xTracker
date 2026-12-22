@@ -52,15 +52,20 @@ export type FyMonthSlot = {
   label: string;
 };
 
+export type FyOccurrenceKind =
+  "expiry" | "premium" | "last_premium" | "maturity";
+
 export type FyCellEntry = {
   itemId: string;
   title: string;
   categoryName: string | null;
   categoryIcon?: string | null;
   expiryDate: string;
+  maturityDate?: string | null;
   amount: number | null;
   paymentFrequency: PaymentFrequency;
   isAnchorExpiry: boolean;
+  eventKind?: FyOccurrenceKind;
   band: ExpiryBand;
 };
 
@@ -247,9 +252,18 @@ function monthMatchesFrequency(
 
 /** Compute the matching month slots inside `fyStartYear` for a single item. */
 export function getItemOccurrencesInFy(
-  item: Pick<ItemListRecord, "expiryDate" | "issueDate" | "paymentFrequency">,
+  item: Pick<
+    ItemListRecord,
+    "expiryDate" | "lastPremiumDueDate" | "issueDate" | "paymentFrequency"
+  >,
   months: ReadonlyArray<FyMonthSlot>
-): Array<{ monthKey: string; isAnchorExpiry: boolean }> {
+): Array<{
+  monthKey: string;
+  isAnchorExpiry: boolean;
+  kind?: FyOccurrenceKind;
+  targetDate?: string;
+  maturityDateInSameMonth?: string | null;
+}> {
   const expiryParts = parseIsoDateParts(item.expiryDate);
   if (!expiryParts) {
     return [];
@@ -260,6 +274,83 @@ export function getItemOccurrencesInFy(
   const issueMonthKey = issueParts
     ? `${issueParts.year}-${String(issueParts.month).padStart(2, "0")}`
     : null;
+
+  const hasSeparateLastPremium =
+    Boolean(item.lastPremiumDueDate) &&
+    item.lastPremiumDueDate !== item.expiryDate;
+  const lastPremiumParts =
+    hasSeparateLastPremium && item.lastPremiumDueDate
+      ? parseIsoDateParts(item.lastPremiumDueDate)
+      : null;
+
+  if (hasSeparateLastPremium && lastPremiumParts && item.lastPremiumDueDate) {
+    const lastPremiumMonthKey = `${lastPremiumParts.year}-${String(lastPremiumParts.month).padStart(2, "0")}`;
+    const byMonthKey = new Map<
+      string,
+      {
+        monthKey: string;
+        isAnchorExpiry: boolean;
+        kind: FyOccurrenceKind;
+        targetDate: string;
+        maturityDateInSameMonth?: string | null;
+      }
+    >();
+
+    if (item.paymentFrequency === "one_time") {
+      const slot = months.find((m) => m.monthKey === lastPremiumMonthKey);
+      if (slot) {
+        byMonthKey.set(slot.monthKey, {
+          monthKey: slot.monthKey,
+          isAnchorExpiry: true,
+          kind: "last_premium",
+          targetDate: item.lastPremiumDueDate,
+        });
+      }
+    } else {
+      for (const slot of months) {
+        if (issueMonthKey && slot.monthKey < issueMonthKey) {
+          continue;
+        }
+        if (slot.monthKey > lastPremiumMonthKey) {
+          continue;
+        }
+        if (
+          monthMatchesFrequency(
+            slot.month,
+            lastPremiumParts.month,
+            item.paymentFrequency
+          )
+        ) {
+          const isLast = slot.monthKey === lastPremiumMonthKey;
+          byMonthKey.set(slot.monthKey, {
+            monthKey: slot.monthKey,
+            isAnchorExpiry: isLast,
+            kind: isLast ? "last_premium" : "premium",
+            targetDate: item.lastPremiumDueDate,
+          });
+        }
+      }
+    }
+
+    const maturitySlot = months.find((m) => m.monthKey === expiryMonthKey);
+    if (maturitySlot) {
+      const existing = byMonthKey.get(maturitySlot.monthKey);
+      if (existing) {
+        existing.maturityDateInSameMonth = item.expiryDate;
+      } else {
+        byMonthKey.set(maturitySlot.monthKey, {
+          monthKey: maturitySlot.monthKey,
+          isAnchorExpiry: true,
+          kind: "maturity",
+          targetDate: item.expiryDate,
+        });
+      }
+    }
+
+    return months
+      .map((slot) => byMonthKey.get(slot.monthKey))
+      .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+  }
 
   if (item.paymentFrequency === "one_time") {
     const slot = months.find((m) => m.monthKey === expiryMonthKey);
@@ -365,26 +456,35 @@ export function buildFinancialYearMatrix(input: {
         monthCells[slot.monthKey] = null;
       }
 
-      const status = getExpiryStatus(item.expiryDate, today);
       let itemRowTotal = 0;
       let hasUrgentInRow = false;
 
       for (const occ of occurrences) {
+        const eventKind: FyOccurrenceKind =
+          occ.kind ?? (occ.isAnchorExpiry ? "expiry" : "premium");
+        const targetDate = occ.targetDate ?? item.expiryDate;
+        const targetStatus = getExpiryStatus(targetDate, today);
         const entryBand: ExpiryBand = occ.isAnchorExpiry
-          ? status.band
-          : status.band === "red" && item.expiryDate < today
+          ? targetStatus.band
+          : targetStatus.band === "red" && targetDate < today
             ? "red"
             : "green";
+        const cellAmount = eventKind === "maturity" ? null : item.amount;
 
         const cellEntry: FyCellEntry = {
           itemId: item.id,
           title: item.title,
           categoryName: item.categoryName,
           categoryIcon: item.categoryIcon,
-          expiryDate: item.expiryDate,
-          amount: item.amount,
+          expiryDate: targetDate,
+          maturityDate:
+            eventKind === "maturity"
+              ? item.expiryDate
+              : (occ.maturityDateInSameMonth ?? null),
+          amount: cellAmount,
           paymentFrequency: item.paymentFrequency,
           isAnchorExpiry: occ.isAnchorExpiry,
+          eventKind,
           band: entryBand,
         };
 
@@ -405,12 +505,12 @@ export function buildFinancialYearMatrix(input: {
             bucket.amberCount += 1;
           }
 
-          if (item.amount !== null && item.amount > 0) {
+          if (cellAmount !== null && cellAmount > 0) {
             bucket.amount =
-              Math.round((bucket.amount + item.amount) * 100) / 100;
+              Math.round((bucket.amount + cellAmount) * 100) / 100;
             colBucket.amount =
-              Math.round((colBucket.amount + item.amount) * 100) / 100;
-            itemRowTotal = Math.round((itemRowTotal + item.amount) * 100) / 100;
+              Math.round((colBucket.amount + cellAmount) * 100) / 100;
+            itemRowTotal = Math.round((itemRowTotal + cellAmount) * 100) / 100;
           }
         }
       }

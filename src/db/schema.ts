@@ -112,6 +112,7 @@ export const items = pgTable(
     title: text().notNull(),
     idLast4: text("id_last4"),
     issueDate: date("issue_date"),
+    lastPremiumDueDate: date("last_premium_due_date"),
     expiryDate: date("expiry_date").notNull(),
     amount: numeric("amount", { precision: 12, scale: 2 }),
     paymentFrequency: paymentFrequency("payment_frequency")
@@ -157,6 +158,10 @@ export const items = pgTable(
     check(
       "items_expiry_after_issue_check",
       sql`(issue_date IS NULL) OR (expiry_date >= issue_date)`
+    ),
+    check(
+      "items_last_premium_due_check",
+      sql`(last_premium_due_date IS NULL) OR (((issue_date IS NULL) OR (last_premium_due_date >= issue_date)) AND (last_premium_due_date <= expiry_date))`
     ),
     check("items_amount_positive_check", sql`(amount IS NULL) OR (amount > 0)`),
   ]

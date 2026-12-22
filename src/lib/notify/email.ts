@@ -4,11 +4,14 @@ import { formatDisplayDate } from "@/lib/dates";
 import { getEmailEnv } from "@/lib/env";
 import { stripIdSuffixForNotification } from "@/lib/items/title";
 
+import type { ReminderDateKind } from "@/lib/reminders/compute";
+
 export type ReminderEmailInput = {
   itemTitle: string;
   categoryName: string | null;
   ownerName: string;
   expiryDate: string;
+  dateKind?: ReminderDateKind;
   daysLeft: number;
   kind: "upcoming" | "expired";
   notes?: string | null;
@@ -222,6 +225,7 @@ export function buildReminderEmail(input: ReminderEmailInput): EmailContent {
     : null;
   const linkLine = dashboardUrl ? `\nOpen dashboard: ${dashboardUrl}` : "";
 
+  const dateKind = input.dateKind ?? "expiry";
   const rows: { label: string; value: string }[] = [
     { label: "Item", value: safeTitle },
     ...(input.categoryName
@@ -233,16 +237,34 @@ export function buildReminderEmail(input: ReminderEmailInput): EmailContent {
   if (input.kind === "expired") {
     const overdueDays = Math.abs(input.daysLeft);
     const dayWord = overdueDays === 1 ? "day" : "days";
+    const subject =
+      dateKind === "last_premium"
+        ? `[Overdue] ${safeTitle} last premium overdue by ${overdueDays} ${dayWord}`
+        : dateKind === "maturity"
+          ? `[Overdue] ${safeTitle} matured ${overdueDays} ${dayWord} ago`
+          : `[Overdue] ${safeTitle} expired ${overdueDays} ${dayWord} ago`;
+    const dateLabel =
+      dateKind === "last_premium"
+        ? "Last premium due"
+        : dateKind === "maturity"
+          ? "Maturity date"
+          : "Expired on";
+    const intro =
+      dateKind === "last_premium"
+        ? `The last premium was due on ${formattedExpiryDate}.`
+        : dateKind === "maturity"
+          ? `This policy matured on ${formattedExpiryDate}.`
+          : `This item expired on ${formattedExpiryDate}.`;
     const footerNote =
       "Please renew it and mark it renewed in the app to stop weekly overdue reminders.";
     return {
-      subject: `[Overdue] ${safeTitle} expired ${overdueDays} ${dayWord} ago`,
+      subject,
       text: [
         `Reminder from Family Expiry Tracker`,
         ``,
         `Item: ${safeTitle}`,
         `${categoryLine}Owner: ${input.ownerName}`,
-        `Expired on: ${formattedExpiryDate} (${overdueDays} ${dayWord} overdue)${notesBlock}`,
+        `${dateLabel}: ${formattedExpiryDate} (${overdueDays} ${dayWord} overdue)${notesBlock}`,
         ``,
         `${footerNote}${linkLine}`,
       ].join("\n"),
@@ -251,11 +273,11 @@ export function buildReminderEmail(input: ReminderEmailInput): EmailContent {
         badgeBg: "#fee2e2",
         badgeColor: "#991b1b",
         heading: safeTitle,
-        intro: `This item expired on ${formattedExpiryDate}.`,
+        intro,
         rows: [
           ...rows,
           {
-            label: "Expired on",
+            label: dateLabel,
             value: `${formattedExpiryDate} (${overdueDays} ${dayWord} overdue)`,
           },
         ],
@@ -268,15 +290,35 @@ export function buildReminderEmail(input: ReminderEmailInput): EmailContent {
   }
 
   if (input.daysLeft === 0) {
+    const subject =
+      dateKind === "last_premium"
+        ? `[Due today] ${safeTitle} last premium due today (${formattedExpiryDate})`
+        : dateKind === "maturity"
+          ? `[Due today] ${safeTitle} matures today (${formattedExpiryDate})`
+          : `[Due today] ${safeTitle} expires today (${formattedExpiryDate})`;
+    const dateLabel =
+      dateKind === "last_premium"
+        ? "Last premium due"
+        : dateKind === "maturity"
+          ? "Maturity date"
+          : "Expires on";
+    const textDateLabel =
+      dateKind === "expiry" ? "Expires today" : `${dateLabel} (today)`;
+    const intro =
+      dateKind === "last_premium"
+        ? `The last premium is due today (${formattedExpiryDate}).`
+        : dateKind === "maturity"
+          ? `This policy matures today (${formattedExpiryDate}).`
+          : `This item expires today (${formattedExpiryDate}).`;
     const footerNote = "Please renew it and mark it renewed in the app.";
     return {
-      subject: `[Due today] ${safeTitle} expires today (${formattedExpiryDate})`,
+      subject,
       text: [
         `Reminder from Family Expiry Tracker`,
         ``,
         `Item: ${safeTitle}`,
         `${categoryLine}Owner: ${input.ownerName}`,
-        `Expires today: ${formattedExpiryDate}${notesBlock}`,
+        `${textDateLabel}: ${formattedExpiryDate}${notesBlock}`,
         ``,
         `${footerNote}${linkLine}`,
       ].join("\n"),
@@ -285,8 +327,8 @@ export function buildReminderEmail(input: ReminderEmailInput): EmailContent {
         badgeBg: "#fee2e2",
         badgeColor: "#991b1b",
         heading: safeTitle,
-        intro: `This item expires today (${formattedExpiryDate}).`,
-        rows: [...rows, { label: "Expires on", value: formattedExpiryDate }],
+        intro,
+        rows: [...rows, { label: dateLabel, value: formattedExpiryDate }],
         notes: trimmedNotes || null,
         ctaLabel: "Open dashboard",
         ctaUrl: dashboardUrl,
@@ -297,16 +339,34 @@ export function buildReminderEmail(input: ReminderEmailInput): EmailContent {
 
   const dayWord = input.daysLeft === 1 ? "day" : "days";
   const isUrgent = input.daysLeft < 30;
+  const subject =
+    dateKind === "last_premium"
+      ? `[Reminder] ${safeTitle} last premium due in ${input.daysLeft} ${dayWord}`
+      : dateKind === "maturity"
+        ? `[Reminder] ${safeTitle} matures in ${input.daysLeft} ${dayWord}`
+        : `[Reminder] ${safeTitle} expires in ${input.daysLeft} ${dayWord}`;
+  const dateLabel =
+    dateKind === "last_premium"
+      ? "Last premium due"
+      : dateKind === "maturity"
+        ? "Maturity date"
+        : "Expires on";
+  const intro =
+    dateKind === "last_premium"
+      ? `Upcoming last premium due reminder for your household.`
+      : dateKind === "maturity"
+        ? `Upcoming policy maturity reminder for your household.`
+        : `Upcoming expiry reminder for your household.`;
   const footerNote =
     "Once renewed, open Family Expiry Tracker and mark the item as renewed.";
   return {
-    subject: `[Reminder] ${safeTitle} expires in ${input.daysLeft} ${dayWord}`,
+    subject,
     text: [
       `Reminder from Family Expiry Tracker`,
       ``,
       `Item: ${safeTitle}`,
       `${categoryLine}Owner: ${input.ownerName}`,
-      `Expires on: ${formattedExpiryDate} (${input.daysLeft} ${dayWord} left)${notesBlock}`,
+      `${dateLabel}: ${formattedExpiryDate} (${input.daysLeft} ${dayWord} left)${notesBlock}`,
       ``,
       `${footerNote}${linkLine}`,
     ].join("\n"),
@@ -315,11 +375,11 @@ export function buildReminderEmail(input: ReminderEmailInput): EmailContent {
       badgeBg: isUrgent ? "#fee2e2" : "#fef3c7",
       badgeColor: isUrgent ? "#991b1b" : "#92400e",
       heading: safeTitle,
-      intro: `Upcoming expiry reminder for your household.`,
+      intro,
       rows: [
         ...rows,
         {
-          label: "Expires on",
+          label: dateLabel,
           value: `${formattedExpiryDate} (${input.daysLeft} ${dayWord} left)`,
         },
       ],

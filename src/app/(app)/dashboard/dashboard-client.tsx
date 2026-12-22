@@ -352,9 +352,23 @@ export function DashboardClient({
 
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
                         <span>{item.ownerName}</span>
-                        <span className="font-mono text-slate-600 tabular-nums">
-                          Due {formatDisplayDate(item.expiryDate)}
-                        </span>
+                        {item.lastPremiumDueDate &&
+                        item.lastPremiumDueDate !== item.expiryDate ? (
+                          <>
+                            <span className="font-mono text-slate-600 tabular-nums">
+                              Last due{" "}
+                              {formatDisplayDate(item.lastPremiumDueDate)}
+                            </span>
+                            <span className="font-mono text-slate-600 tabular-nums">
+                              Maturity {formatDisplayDate(item.expiryDate)}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="font-mono text-slate-600 tabular-nums">
+                            {item.lastPremiumDueDate ? "Maturity" : "Due"}{" "}
+                            {formatDisplayDate(item.expiryDate)}
+                          </span>
+                        )}
                         {item.watcherNames.length > 0 ? (
                           <span>Watchers: {item.watcherNames.join(", ")}</span>
                         ) : null}
@@ -363,7 +377,15 @@ export function DashboardClient({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-                    <ExpiryBadge expiryDate={item.expiryDate} today={today} />
+                    <ExpiryBadge
+                      expiryDate={
+                        item.lastPremiumDueDate &&
+                        item.lastPremiumDueDate < item.expiryDate
+                          ? item.lastPremiumDueDate
+                          : item.expiryDate
+                      }
+                      today={today}
+                    />
                     <Button
                       type="button"
                       size="sm"

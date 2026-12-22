@@ -35,6 +35,7 @@ export type LoadedReminderData = {
     title: string;
     ownerMemberId: string;
     categoryId: string | null;
+    lastPremiumDueDate?: string | null;
     expiryDate: string;
     offsetsOverride: number[] | null;
     notes?: string | null;
@@ -83,6 +84,7 @@ async function loadDataFromDb(): Promise<LoadedReminderData> {
           title: items.title,
           ownerMemberId: items.ownerMemberId,
           categoryId: items.categoryId,
+          lastPremiumDueDate: items.lastPremiumDueDate,
           expiryDate: items.expiryDate,
           offsetsOverride: items.offsetsOverride,
           notes: items.notes,
@@ -222,7 +224,8 @@ export async function runReminders(
       itemTitle: item.title,
       categoryName,
       ownerName,
-      expiryDate: item.expiryDate,
+      expiryDate: reminder.expiryDate,
+      dateKind: reminder.dateKind,
       daysLeft: reminder.daysLeft,
       kind: reminder.kind,
       notes: item.notes ?? null,

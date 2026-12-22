@@ -114,6 +114,7 @@ export const itemFormSchema = z
     categoryId: optionalCategoryIdSchema,
     idLast4: optionalIdLast4Schema,
     issueDate: optionalDateSchema,
+    lastPremiumDueDate: optionalDateSchema.default(null),
     expiryDate: makeRequiredDateSchema("Expiry date is required"),
     amount: optionalAmountSchema.default(null),
     paymentFrequency: z.enum(PAYMENT_FREQUENCIES).default("one_time"),
@@ -130,6 +131,24 @@ export const itemFormSchema = z
         code: "custom",
         path: ["expiryDate"],
         message: "Expiry date must be on or after the issue date",
+      });
+    }
+    if (
+      data.lastPremiumDueDate &&
+      data.issueDate &&
+      data.lastPremiumDueDate < data.issueDate
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["lastPremiumDueDate"],
+        message: "Last premium due date must be on or after the issue date",
+      });
+    }
+    if (data.lastPremiumDueDate && data.lastPremiumDueDate > data.expiryDate) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["lastPremiumDueDate"],
+        message: "Last premium due date must be on or before the maturity date",
       });
     }
   });
