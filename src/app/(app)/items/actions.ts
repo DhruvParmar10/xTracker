@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { getDb, items, itemWatchers, renewals } from "@/db";
-import { requireMemberOrThrow } from "@/lib/auth";
+import { requireAdminOrThrow, requireMemberOrThrow } from "@/lib/auth";
 import { HOUSEHOLD_CACHE_TAGS } from "@/lib/cache-tags";
 import { formatDisplayDate } from "@/lib/dates";
 import {
@@ -220,4 +220,28 @@ export async function deleteItemAction(
 
   revalidateItemViews();
   return { ok: true, message: `Deleted "${deleted.title}".` };
+}
+
+export async function deleteAllItemsAction(): Promise<ItemActionResult> {
+  await requireAdminOrThrow();
+
+  if (process.env.NODE_ENV === "production") {
+    return {
+      ok: false,
+      error: "Bulk delete is disabled in production.",
+    };
+  }
+
+  const db = getDb();
+  const deleted = await db.delete(items).returning({ id: items.id });
+
+  revalidateItemViews();
+  const count = deleted.length;
+  return {
+    ok: true,
+    message:
+      count === 0
+        ? "No items to delete."
+        : `Deleted all ${count} item${count === 1 ? "" : "s"}.`,
+  };
 }

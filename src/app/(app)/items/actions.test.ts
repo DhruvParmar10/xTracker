@@ -1,16 +1,24 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { deleteItemAction } from "@/app/(app)/items/actions";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  deleteAllItemsAction,
+  deleteItemAction,
+} from "@/app/(app)/items/actions";
 import { HOUSEHOLD_CACHE_TAGS } from "@/lib/cache-tags";
 
-const { requireMemberOrThrowMock, updateTagMock, getDbMock } = vi.hoisted(
-  () => ({
-    requireMemberOrThrowMock: vi.fn(),
-    updateTagMock: vi.fn(),
-    getDbMock: vi.fn(),
-  })
-);
+const {
+  requireAdminOrThrowMock,
+  requireMemberOrThrowMock,
+  updateTagMock,
+  getDbMock,
+} = vi.hoisted(() => ({
+  requireAdminOrThrowMock: vi.fn(),
+  requireMemberOrThrowMock: vi.fn(),
+  updateTagMock: vi.fn(),
+  getDbMock: vi.fn(),
+}));
 
 vi.mock("@/lib/auth", () => ({
+  requireAdminOrThrow: requireAdminOrThrowMock,
   requireMemberOrThrow: requireMemberOrThrowMock,
 }));
 
@@ -72,5 +80,63 @@ describe("deleteItemAction", () => {
     });
     expect(updateTagMock).toHaveBeenCalledWith(HOUSEHOLD_CACHE_TAGS.items);
     expect(updateTagMock).toHaveBeenCalledWith(HOUSEHOLD_CACHE_TAGS.categories);
+  });
+});
+
+describe("deleteAllItemsAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    requireAdminOrThrowMock.mockResolvedValue({
+      id: "11111111-1111-4111-8111-111111111111",
+      role: "admin",
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("refuses to run in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+
+    const result = await deleteAllItemsAction();
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Bulk delete is disabled in production.",
+    });
+    expect(getDbMock).not.toHaveBeenCalled();
+    expect(updateTagMock).not.toHaveBeenCalled();
+  });
+
+  it("deletes all items and revalidates caches outside production", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const returningMock = vi.fn().mockResolvedValue([{ id: "1" }, { id: "2" }]);
+    const deleteMock = vi.fn(() => ({ returning: returningMock }));
+    getDbMock.mockReturnValue({ delete: deleteMock });
+
+    const result = await deleteAllItemsAction();
+
+    expect(result).toEqual({
+      ok: true,
+      message: "Deleted all 2 items.",
+    });
+    expect(requireAdminOrThrowMock).toHaveBeenCalledOnce();
+    expect(updateTagMock).toHaveBeenCalledWith(HOUSEHOLD_CACHE_TAGS.items);
+    expect(updateTagMock).toHaveBeenCalledWith(HOUSEHOLD_CACHE_TAGS.categories);
+  });
+
+  it("handles empty items table cleanly", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const returningMock = vi.fn().mockResolvedValue([]);
+    const deleteMock = vi.fn(() => ({ returning: returningMock }));
+    getDbMock.mockReturnValue({ delete: deleteMock });
+
+    const result = await deleteAllItemsAction();
+
+    expect(result).toEqual({
+      ok: true,
+      message: "No items to delete.",
+    });
   });
 });

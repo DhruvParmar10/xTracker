@@ -29,6 +29,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -58,7 +60,7 @@ import type {
   MemberOption,
 } from "@/lib/items/queries";
 import { cn } from "cn";
-import { deleteItemAction } from "./actions";
+import { deleteAllItemsAction, deleteItemAction } from "./actions";
 
 type ItemsClientProps = {
   items: ItemListRecord[];
@@ -66,6 +68,7 @@ type ItemsClientProps = {
   categories: CategoryOption[];
   currentMemberId: string;
   today: string;
+  showDevTools?: boolean;
 };
 
 export function ItemsClient({
@@ -74,6 +77,7 @@ export function ItemsClient({
   categories,
   currentMemberId,
   today,
+  showDevTools = false,
 }: ItemsClientProps) {
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [ownerFilter, setOwnerFilter] = useState<string>("all");
@@ -86,6 +90,9 @@ export function ItemsClient({
   const [renewTarget, setRenewTarget] = useState<ItemListRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ItemListRecord | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteAllOpen, setDeleteAllOpen] = useState(false);
+  const [deleteAllConfirm, setDeleteAllConfirm] = useState("");
+  const [deleteAllError, setDeleteAllError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const categoryNameById = new Map(categories.map((c) => [c.id, c.name]));
@@ -157,6 +164,21 @@ export function ItemsClient({
     });
   }
 
+  function handleConfirmDeleteAll() {
+    if (deleteAllConfirm.trim() !== "DELETE") return;
+    setDeleteAllError(null);
+    startTransition(async () => {
+      const result = await deleteAllItemsAction();
+      if (!result.ok) {
+        setDeleteAllError(result.error);
+        return;
+      }
+      setDeleteAllOpen(false);
+      setDeleteAllConfirm("");
+      toast.add({ title: result.message, type: "success" });
+    });
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -164,6 +186,22 @@ export function ItemsClient({
           Filter, edit, delete, and renew tracked household items.
         </p>
         <div className="flex flex-wrap items-center gap-2">
+          {showDevTools ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={items.length === 0 || isPending}
+              onClick={() => {
+                setDeleteAllError(null);
+                setDeleteAllConfirm("");
+                setDeleteAllOpen(true);
+              }}
+              className="rounded-full border-red-200 bg-red-50/70 px-4 text-red-700 hover:bg-red-100 hover:text-red-800"
+            >
+              <Trash2Icon />
+              Dev: Delete all
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="outline"
@@ -559,6 +597,85 @@ export function ItemsClient({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {showDevTools ? (
+        <Dialog
+          open={deleteAllOpen}
+          onOpenChange={(open) => {
+            if (!open && !isPending) {
+              setDeleteAllOpen(false);
+              setDeleteAllConfirm("");
+              setDeleteAllError(null);
+            }
+          }}
+        >
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Delete all items (dev only)</DialogTitle>
+              <DialogDescription>
+                Permanently delete all{" "}
+                <span className="font-semibold text-slate-900">
+                  {items.length}
+                </span>{" "}
+                item{items.length === 1 ? "" : "s"}, including watchers, renewal
+                history, and notification logs. Members and categories are kept.
+                This button is hidden and disabled in production.
+              </DialogDescription>
+            </DialogHeader>
+
+            <Alert variant="destructive">
+              <AlertDescription>
+                Dev and production share the same Supabase database. Only
+                continue if you want to wipe all current items.
+              </AlertDescription>
+            </Alert>
+
+            {deleteAllError ? (
+              <Alert variant="destructive">
+                <AlertDescription>{deleteAllError}</AlertDescription>
+              </Alert>
+            ) : null}
+
+            <div className="space-y-1.5">
+              <Label htmlFor="delete-all-confirm">
+                Type <span className="font-mono font-semibold">DELETE</span> to
+                confirm
+              </Label>
+              <Input
+                id="delete-all-confirm"
+                value={deleteAllConfirm}
+                onChange={(event) => setDeleteAllConfirm(event.target.value)}
+                placeholder="DELETE"
+                autoComplete="off"
+                disabled={isPending}
+              />
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isPending}
+                onClick={() => {
+                  setDeleteAllOpen(false);
+                  setDeleteAllConfirm("");
+                  setDeleteAllError(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={isPending || deleteAllConfirm.trim() !== "DELETE"}
+                onClick={handleConfirmDeleteAll}
+              >
+                {isPending ? "Deleting…" : "Delete all items"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </div>
   );
 }

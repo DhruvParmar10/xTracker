@@ -10,6 +10,9 @@ async function ItemsContent() {
   const timeZone = process.env.APP_TIMEZONE || "Asia/Kolkata";
   const today = getTodayInTimeZone(timeZone);
 
+  const showDevTools =
+    process.env.NODE_ENV !== "production" && member.role === "admin";
+
   return (
     <ItemsClient
       items={data.items}
@@ -17,6 +20,7 @@ async function ItemsContent() {
       categories={data.categories}
       currentMemberId={member.id}
       today={today}
+      showDevTools={showDevTools}
     />
   );
 }
