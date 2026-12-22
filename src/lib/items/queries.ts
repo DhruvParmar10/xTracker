@@ -41,6 +41,7 @@ export type ItemListRecord = {
 export type MemberOption = {
   id: string;
   name: string;
+  sortOrder?: number;
 };
 
 export type RenewalHistoryRecord = {
@@ -87,9 +88,13 @@ export async function getItemsPageData(): Promise<{
     await Promise.all([
       db.select().from(items).orderBy(asc(items.expiryDate), asc(items.title)),
       db
-        .select({ id: members.id, name: members.name })
+        .select({
+          id: members.id,
+          name: members.name,
+          sortOrder: members.sortOrder,
+        })
         .from(members)
-        .orderBy(asc(members.name)),
+        .orderBy(asc(members.sortOrder), asc(members.name)),
       db
         .select({
           id: categories.id,
@@ -209,7 +214,10 @@ export async function getMembersPageData(): Promise<Member[]> {
   cacheTag(HOUSEHOLD_CACHE_TAGS.members);
 
   const db = getDb();
-  return db.select().from(members).orderBy(asc(members.name));
+  return db
+    .select()
+    .from(members)
+    .orderBy(asc(members.sortOrder), asc(members.name));
 }
 
 export async function getCategoriesPageData(): Promise<

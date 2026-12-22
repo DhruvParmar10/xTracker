@@ -51,6 +51,7 @@ export const members = pgTable(
     email: text(),
     role: memberRole().default("member").notNull(),
     hasAlertsEnabled: boolean("has_alerts_enabled").default(true).notNull(),
+    sortOrder: integer("sort_order").default(0).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
       .defaultNow()
       .notNull(),

@@ -1,12 +1,19 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import {
+  Fragment,
+  useMemo,
+  useState,
+  type PointerEvent,
+  type KeyboardEvent,
+} from "react";
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   ChevronsDownUpIcon,
   ChevronsUpDownIcon,
+  GripVerticalIcon,
   PencilIcon,
   RefreshCwIcon,
 } from "lucide-react";
@@ -34,7 +41,22 @@ type FyTrackerTableProps = {
   onResetFy: () => void;
   onEditItem: (item: ItemListRecord) => void;
   onRenewItem: (item: ItemListRecord) => void;
+  onReorderMembers?: (orderedMemberIds: string[]) => void;
+  isReordering?: boolean;
 };
+
+function moveArrayItem<T>(
+  list: ReadonlyArray<T>,
+  from: number,
+  to: number
+): T[] {
+  const next = [...list];
+  const [moved] = next.splice(from, 1);
+  if (moved !== undefined) {
+    next.splice(to, 0, moved);
+  }
+  return next;
+}
 
 function describeCellEvent(entry: FyCellEntry): string {
   if (entry.eventKind === "maturity") {
@@ -76,10 +98,89 @@ export function FyTrackerTable({
   onResetFy,
   onEditItem,
   onRenewItem,
+  onReorderMembers,
+  isReordering = false,
 }: FyTrackerTableProps) {
   const [expandedMemberIds, setExpandedMemberIds] = useState<Set<string>>(
     () => new Set()
   );
+  const [draggingMemberId, setDraggingMemberId] = useState<string | null>(null);
+  const [dragOverMemberId, setDragOverMemberId] = useState<string | null>(null);
+
+  const memberOrder = useMemo(
+    () => matrix.people.map((p) => p.memberId),
+    [matrix.people]
+  );
+
+  const canReorder = Boolean(onReorderMembers) && matrix.people.length > 1;
+
+  function commitMove(fromId: string, toId: string) {
+    if (!onReorderMembers || fromId === toId) {
+      return;
+    }
+    const fromIndex = memberOrder.indexOf(fromId);
+    const toIndex = memberOrder.indexOf(toId);
+    if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) {
+      return;
+    }
+    onReorderMembers(moveArrayItem(memberOrder, fromIndex, toIndex));
+  }
+
+  function handleGripPointerDown(
+    event: PointerEvent<HTMLButtonElement>,
+    memberId: string
+  ) {
+    if (!canReorder || isReordering) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+
+    event.stopPropagation();
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDraggingMemberId(memberId);
+    setDragOverMemberId(memberId);
+  }
+
+  function handleGripPointerMove(event: PointerEvent<HTMLButtonElement>) {
+    if (!draggingMemberId) return;
+    const target = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest<HTMLElement>("[data-member-row]");
+    const overId = target?.dataset.memberRow;
+    if (overId && memberOrder.includes(overId)) {
+      setDragOverMemberId(overId);
+    }
+  }
+
+  function finishPointerDrag(event: PointerEvent<HTMLButtonElement>) {
+    if (!draggingMemberId) return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    if (dragOverMemberId && dragOverMemberId !== draggingMemberId) {
+      commitMove(draggingMemberId, dragOverMemberId);
+    }
+    setDraggingMemberId(null);
+    setDragOverMemberId(null);
+  }
+
+  function handleGripKeyDown(
+    event: KeyboardEvent<HTMLButtonElement>,
+    memberId: string
+  ) {
+    if (!canReorder || isReordering) return;
+    const index = memberOrder.indexOf(memberId);
+    if (index === -1) return;
+
+    if (event.key === "ArrowUp" && index > 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      commitMove(memberId, memberOrder[index - 1]);
+    } else if (event.key === "ArrowDown" && index < memberOrder.length - 1) {
+      event.preventDefault();
+      event.stopPropagation();
+      commitMove(memberId, memberOrder[index + 1]);
+    }
+  }
 
   const expandableMemberIds = useMemo(
     () => matrix.people.filter((p) => p.itemCount > 0).map((p) => p.memberId),
@@ -227,21 +328,38 @@ export function FyTrackerTable({
               </thead>
 
               <tbody>
-                {matrix.people.map((person) => {
+                {matrix.people.map((person, personIndex) => {
                   const isExpanded = expandedMemberIds.has(person.memberId);
                   const hasItems = person.itemCount > 0;
+                  const isDragging = draggingMemberId === person.memberId;
+                  const draggingIndex = draggingMemberId
+                    ? memberOrder.indexOf(draggingMemberId)
+                    : -1;
+                  const isDropTarget =
+                    Boolean(draggingMemberId) &&
+                    dragOverMemberId === person.memberId &&
+                    draggingMemberId !== person.memberId;
+                  const dropIndicatorClass = isDropTarget
+                    ? draggingIndex > personIndex
+                      ? "border-t-2 border-t-primary"
+                      : "border-b-2 border-b-primary"
+                    : "";
 
                   return (
                     <Fragment key={person.memberId}>
                       <tr
+                        data-member-row={person.memberId}
                         onClick={() => {
-                          if (hasItems) toggleMember(person.memberId);
+                          if (hasItems && !draggingMemberId) {
+                            toggleMember(person.memberId);
+                          }
                         }}
                         className={cn(
                           "group border-b border-slate-200/80 transition-colors",
                           hasItems
                             ? "cursor-pointer bg-white hover:bg-blue-50/40"
-                            : "bg-slate-50/40 text-slate-400"
+                            : "bg-slate-50/40 text-slate-400",
+                          isDragging && "opacity-50"
                         )}
                       >
                         <td
@@ -249,7 +367,8 @@ export function FyTrackerTable({
                             "sticky left-0 z-10 border-r border-slate-200/80 px-2 py-5 text-center font-mono text-xs tabular-nums",
                             hasItems
                               ? "bg-white text-slate-500 group-hover:bg-blue-50/40"
-                              : "bg-slate-50 text-slate-400"
+                              : "bg-slate-50 text-slate-400",
+                            dropIndicatorClass
                           )}
                         >
                           {person.sr}
@@ -260,11 +379,36 @@ export function FyTrackerTable({
                             "sticky left-9 z-10 border-r border-slate-200 px-3.5 py-5 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.06)]",
                             hasItems
                               ? "bg-white group-hover:bg-blue-50/40"
-                              : "bg-slate-50"
+                              : "bg-slate-50",
+                            dropIndicatorClass
                           )}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex min-w-0 items-center gap-1.5">
+                              {canReorder ? (
+                                <button
+                                  type="button"
+                                  aria-label={`Drag to reorder ${person.memberName}`}
+                                  title="Drag to reorder (or press Arrow Up / Down)"
+                                  disabled={isReordering}
+                                  onClick={(event) => event.stopPropagation()}
+                                  onPointerDown={(event) =>
+                                    handleGripPointerDown(
+                                      event,
+                                      person.memberId
+                                    )
+                                  }
+                                  onPointerMove={handleGripPointerMove}
+                                  onPointerUp={finishPointerDrag}
+                                  onPointerCancel={finishPointerDrag}
+                                  onKeyDown={(event) =>
+                                    handleGripKeyDown(event, person.memberId)
+                                  }
+                                  className="inline-flex size-5 shrink-0 touch-none cursor-grab items-center justify-center rounded text-slate-300 transition select-none hover:bg-slate-100 hover:text-slate-600 focus-visible:text-primary focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none active:cursor-grabbing disabled:cursor-wait"
+                                >
+                                  <GripVerticalIcon className="size-3.5" />
+                                </button>
+                              ) : null}
                               {hasItems ? (
                                 isExpanded ? (
                                   <ChevronDownIcon className="size-3.5 shrink-0 text-primary" />
@@ -331,7 +475,8 @@ export function FyTrackerTable({
                               className={cn(
                                 "border-r border-slate-100 px-1.5 py-5 text-right align-middle font-mono text-[13px] tabular-nums",
                                 isCurrent && !urgencyBg && "bg-blue-50/40",
-                                urgencyBg
+                                urgencyBg,
+                                dropIndicatorClass
                               )}
                             >
                               {hasEntries ? (
@@ -394,7 +539,8 @@ export function FyTrackerTable({
                             "sticky right-0 z-10 border-l border-slate-200 px-3 py-5 text-right font-mono text-[13px] font-bold tabular-nums shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.06)]",
                             hasItems
                               ? "bg-white text-slate-950 group-hover:bg-blue-50/40"
-                              : "bg-slate-50 text-slate-400"
+                              : "bg-slate-50 text-slate-400",
+                            dropIndicatorClass
                           )}
                         >
                           {person.rowTotalAmount > 0 ? (

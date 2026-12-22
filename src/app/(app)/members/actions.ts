@@ -4,7 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { getDb, items, members } from "@/db";
-import { requireAdminOrThrow } from "@/lib/auth";
+import { requireAdminOrThrow, requireMemberOrThrow } from "@/lib/auth";
 import { HOUSEHOLD_CACHE_TAGS } from "@/lib/cache-tags";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
@@ -61,12 +61,19 @@ export async function createMemberAction(
     }
   }
 
+  const [maxRow] = await db
+    .select({
+      maxOrder: sql<number>`coalesce(max(${members.sortOrder}), 0)::int`,
+    })
+    .from(members);
+
   await db.insert(members).values({
     name: data.name,
     email: data.email,
     whatsappNumber: data.whatsappNumber,
     role: data.role,
     hasAlertsEnabled: data.hasAlertsEnabled,
+    sortOrder: (maxRow?.maxOrder ?? 0) + 1,
   });
 
   updateTag(HOUSEHOLD_CACHE_TAGS.members);
@@ -302,4 +309,40 @@ export async function deleteMemberAction(
   }
 
   return { ok: true, message: `Deleted "${member.name}".` };
+}
+
+const reorderMembersSchema = z
+  .array(z.uuid("Invalid member id"))
+  .min(1, "No members to reorder")
+  .transform((ids) => Array.from(new Set(ids)));
+
+export async function reorderMembersAction(
+  memberIds: string[]
+): Promise<ActionResult> {
+  await requireMemberOrThrow();
+
+  const parsed = reorderMembersSchema.safeParse(memberIds);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid member order",
+    };
+  }
+
+  const orderedIds = parsed.data;
+  const db = getDb();
+
+  await db.transaction(async (tx) => {
+    for (let i = 0; i < orderedIds.length; i += 1) {
+      await tx
+        .update(members)
+        .set({ sortOrder: i + 1 })
+        .where(eq(members.id, orderedIds[i]));
+    }
+  });
+
+  updateTag(HOUSEHOLD_CACHE_TAGS.members);
+  updateTag(HOUSEHOLD_CACHE_TAGS.items);
+
+  return { ok: true, message: "Saved row order." };
 }

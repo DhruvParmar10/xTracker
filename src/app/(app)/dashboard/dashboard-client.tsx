@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import {
   ArrowRightIcon,
   PencilIcon,
@@ -38,6 +38,7 @@ import type {
   ItemListRecord,
   MemberOption,
 } from "@/lib/items/queries";
+import { reorderMembersAction } from "@/app/(app)/members/actions";
 import { cn } from "cn";
 
 type DashboardClientProps = {
@@ -71,17 +72,58 @@ export function DashboardClient({
   const [editingItem, setEditingItem] = useState<ItemListRecord | null>(null);
   const [renewTarget, setRenewTarget] = useState<ItemListRecord | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [optimisticOrderIds, setOptimisticOrderIds] = useState<string[] | null>(
+    null
+  );
+  const [isReordering, startReorderTransition] = useTransition();
+
+  const orderedMembers = useMemo(() => {
+    if (!optimisticOrderIds) {
+      return members;
+    }
+    const positionById = new Map(
+      optimisticOrderIds.map((id, index) => [id, index + 1])
+    );
+    return [...members]
+      .map((member) => ({
+        ...member,
+        sortOrder:
+          positionById.get(member.id) ??
+          member.sortOrder ??
+          Number.MAX_SAFE_INTEGER,
+      }))
+      .sort((a, b) => {
+        if (a.sortOrder !== b.sortOrder) {
+          return a.sortOrder - b.sortOrder;
+        }
+        return a.name.localeCompare(b.name);
+      });
+  }, [members, optimisticOrderIds]);
 
   const matrix = useMemo(
     () =>
       buildFinancialYearMatrix({
         items,
-        members,
+        members: orderedMembers,
         fyStartYear,
         today,
       }),
-    [items, members, fyStartYear, today]
+    [items, orderedMembers, fyStartYear, today]
   );
+
+  function handleReorderMembers(nextOrderIds: string[]) {
+    setOptimisticOrderIds(nextOrderIds);
+    startReorderTransition(async () => {
+      const result = await reorderMembersAction(nextOrderIds);
+      if (!result.ok) {
+        setOptimisticOrderIds(null);
+        toast.add({ title: result.error, type: "error" });
+        return;
+      }
+      setOptimisticOrderIds(null);
+      toast.add({ title: result.message, type: "success" });
+    });
+  }
 
   const categoryBreakdown = useMemo(
     () => getCategoryBreakdown(items, categories, today),
@@ -167,6 +209,8 @@ export function DashboardClient({
             onResetFy={() => setFyStartYear(currentFyStartYear)}
             onEditItem={openEditItem}
             onRenewItem={(item) => setRenewTarget(item)}
+            onReorderMembers={handleReorderMembers}
+            isReordering={isReordering}
           />
         </div>
 

@@ -402,9 +402,16 @@ export function buildFinancialYearMatrix(input: {
 
   const itemsByMember = new Map<string, ItemListRecord[]>();
   const knownMemberNames = new Map<string, string>();
+  const memberSortOrderById = new Map<string, number>();
+  let hasExplicitSortOrder = false;
+
   for (const m of members) {
     knownMemberNames.set(m.id, m.name);
     itemsByMember.set(m.id, []);
+    if (typeof m.sortOrder === "number") {
+      hasExplicitSortOrder = true;
+      memberSortOrderById.set(m.id, m.sortOrder);
+    }
   }
   for (const item of items) {
     if (!knownMemberNames.has(item.ownerMemberId)) {
@@ -556,16 +563,30 @@ export function buildFinancialYearMatrix(input: {
     });
   }
 
-  // Sort members with active FY items first (by name), then clear members (by name),
-  // and re-assign sequential Sr numbers.
-  people.sort((a, b) => {
-    const aHas = a.itemCount > 0 ? 0 : 1;
-    const bHas = b.itemCount > 0 ? 0 : 1;
-    if (aHas !== bHas) {
-      return aHas - bHas;
-    }
-    return a.memberName.localeCompare(b.memberName);
-  });
+  // When members carry explicit sortOrder values (from dashboard drag-and-drop),
+  // preserve that exact order regardless of whether a member has items in this FY.
+  // Otherwise fall back to active-first alphabetical ordering.
+  if (hasExplicitSortOrder) {
+    people.sort((a, b) => {
+      const aOrder =
+        memberSortOrderById.get(a.memberId) ?? Number.MAX_SAFE_INTEGER;
+      const bOrder =
+        memberSortOrderById.get(b.memberId) ?? Number.MAX_SAFE_INTEGER;
+      if (aOrder !== bOrder) {
+        return aOrder - bOrder;
+      }
+      return a.memberName.localeCompare(b.memberName);
+    });
+  } else {
+    people.sort((a, b) => {
+      const aHas = a.itemCount > 0 ? 0 : 1;
+      const bHas = b.itemCount > 0 ? 0 : 1;
+      if (aHas !== bHas) {
+        return aHas - bHas;
+      }
+      return a.memberName.localeCompare(b.memberName);
+    });
+  }
   people.forEach((person, idx) => {
     person.sr = idx + 1;
   });

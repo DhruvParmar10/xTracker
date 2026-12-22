@@ -1,17 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { deleteMemberAction } from "@/app/(app)/members/actions";
+import {
+  deleteMemberAction,
+  reorderMembersAction,
+} from "@/app/(app)/members/actions";
 import { HOUSEHOLD_CACHE_TAGS } from "@/lib/cache-tags";
 
-const { requireAdminOrThrowMock, updateTagMock, getDbMock, deleteUserMock } =
-  vi.hoisted(() => ({
-    requireAdminOrThrowMock: vi.fn(),
-    updateTagMock: vi.fn(),
-    getDbMock: vi.fn(),
-    deleteUserMock: vi.fn(),
-  }));
+const {
+  requireAdminOrThrowMock,
+  requireMemberOrThrowMock,
+  updateTagMock,
+  getDbMock,
+  deleteUserMock,
+} = vi.hoisted(() => ({
+  requireAdminOrThrowMock: vi.fn(),
+  requireMemberOrThrowMock: vi.fn(),
+  updateTagMock: vi.fn(),
+  getDbMock: vi.fn(),
+  deleteUserMock: vi.fn(),
+}));
 
 vi.mock("@/lib/auth", () => ({
   requireAdminOrThrow: requireAdminOrThrowMock,
+  requireMemberOrThrow: requireMemberOrThrowMock,
 }));
 
 vi.mock("next/cache", () => ({
@@ -121,6 +131,46 @@ describe("deleteMemberAction", () => {
     const result = await deleteMemberAction(TARGET_ID);
     expect(result).toEqual({ ok: true, message: 'Deleted "Riya".' });
     expect(deleteUserMock).toHaveBeenCalledWith(AUTH_USER_ID);
+    expect(updateTagMock).toHaveBeenCalledWith(HOUSEHOLD_CACHE_TAGS.members);
+    expect(updateTagMock).toHaveBeenCalledWith(HOUSEHOLD_CACHE_TAGS.items);
+  });
+});
+
+describe("reorderMembersAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    requireMemberOrThrowMock.mockResolvedValue({ id: ADMIN_ID });
+  });
+
+  it("rejects empty or invalid member id arrays", async () => {
+    expect(await reorderMembersAction([])).toEqual({
+      ok: false,
+      error: "No members to reorder",
+    });
+    expect(await reorderMembersAction(["not-a-uuid"])).toEqual({
+      ok: false,
+      error: "Invalid member id",
+    });
+    expect(getDbMock).not.toHaveBeenCalled();
+  });
+
+  it("updates sortOrder sequentially in a transaction and revalidates caches", async () => {
+    const whereMock = vi.fn().mockResolvedValue(undefined);
+    const setMock = vi.fn(() => ({ where: whereMock }));
+    const updateMock = vi.fn(() => ({ set: setMock }));
+    const transactionMock = vi.fn(
+      async (fn: (tx: { update: typeof updateMock }) => Promise<void>) =>
+        fn({ update: updateMock })
+    );
+    getDbMock.mockReturnValue({ transaction: transactionMock });
+
+    const result = await reorderMembersAction([TARGET_ID, ADMIN_ID, TARGET_ID]);
+
+    expect(result).toEqual({ ok: true, message: "Saved row order." });
+    expect(requireMemberOrThrowMock).toHaveBeenCalledOnce();
+    expect(setMock).toHaveBeenNthCalledWith(1, { sortOrder: 1 });
+    expect(setMock).toHaveBeenNthCalledWith(2, { sortOrder: 2 });
+    expect(setMock).toHaveBeenCalledTimes(2);
     expect(updateTagMock).toHaveBeenCalledWith(HOUSEHOLD_CACHE_TAGS.members);
     expect(updateTagMock).toHaveBeenCalledWith(HOUSEHOLD_CACHE_TAGS.items);
   });

@@ -353,4 +353,35 @@ describe("financial-year helpers", () => {
       maturityDate: "2030-01-25",
     });
   });
+
+  it("preserves explicit member sortOrder even when clear members precede active ones", () => {
+    const members: MemberOption[] = [
+      { id: "m-2", name: "Kavita", sortOrder: 1 },
+      { id: "m-1", name: "Bhogilal", sortOrder: 2 },
+      { id: "m-3", name: "Aarav", sortOrder: 3 },
+    ];
+    const items: ItemListRecord[] = [
+      makeItem({
+        id: "i-1",
+        ownerMemberId: "m-1",
+        ownerName: "Bhogilal",
+        expiryDate: "2027-01-10",
+        amount: 5000,
+        paymentFrequency: "yearly",
+      }),
+    ];
+
+    const matrix = buildFinancialYearMatrix({
+      items,
+      members,
+      fyStartYear: 2026,
+      today: "2026-12-22",
+    });
+
+    expect(matrix.people.map((p) => `${p.sr}:${p.memberName}`)).toEqual([
+      "1:Kavita",
+      "2:Bhogilal",
+      "3:Aarav",
+    ]);
+  });
 });
