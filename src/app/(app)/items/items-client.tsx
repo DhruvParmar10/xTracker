@@ -8,6 +8,7 @@ import {
   RefreshCwIcon,
   SearchIcon,
   Trash2Icon,
+  UploadIcon,
   XIcon,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -47,6 +48,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ExpiryBadge } from "@/components/items/expiry-badge";
+import { ImportCsvDialog } from "@/components/items/import-csv-dialog";
 import { ItemFormDialog } from "@/components/items/item-form-dialog";
 import { RenewItemDialog } from "@/components/items/renew-item-dialog";
 import { ScanDocumentDialog } from "@/components/items/scan-document-dialog";
@@ -86,6 +88,7 @@ export function ItemsClient({
 
   const [formOpen, setFormOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ItemListRecord | null>(null);
   const [ocrDraft, setOcrDraft] = useState<OcrExtractedFields | null>(null);
   const [renewTarget, setRenewTarget] = useState<ItemListRecord | null>(null);
@@ -204,6 +207,15 @@ export function ItemsClient({
             </Button>
           ) : null}
           <RefreshButton scope="items" />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setImportOpen(true)}
+            className="rounded-full border-slate-200/90 bg-white px-4 shadow-xs hover:bg-slate-50"
+          >
+            <UploadIcon />
+            Import CSV
+          </Button>
           <Button
             type="button"
             variant="outline"
@@ -515,6 +527,15 @@ export function ItemsClient({
           )}
         </CardContent>
       </Card>
+
+      <ImportCsvDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        members={members}
+        categories={categories}
+        existingItems={items}
+        onSuccess={(message) => toast.add({ title: message, type: "success" })}
+      />
 
       <ScanDocumentDialog
         open={scanOpen}

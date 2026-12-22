@@ -7,11 +7,13 @@ import { getDb, items, itemWatchers, renewals } from "@/db";
 import { requireAdminOrThrow, requireMemberOrThrow } from "@/lib/auth";
 import { HOUSEHOLD_CACHE_TAGS } from "@/lib/cache-tags";
 import { formatDisplayDate } from "@/lib/dates";
+import { CSV_MAX_ROWS } from "@/lib/items/csv-import";
 import {
   isRenewalAfterOldExpiry,
   itemFormSchema,
   renewItemSchema,
   type ItemFormValues,
+  type ParsedItemInput,
   type RenewItemValues,
 } from "@/lib/validations/item";
 
@@ -220,6 +222,87 @@ export async function deleteItemAction(
 
   revalidateItemViews();
   return { ok: true, message: `Deleted "${deleted.title}".` };
+}
+
+export type BulkCreateItemsResult =
+  | { ok: true; message: string; importedCount: number }
+  | { ok: false; error: string };
+
+export async function bulkCreateItemsAction(
+  inputs: ItemFormValues[]
+): Promise<BulkCreateItemsResult> {
+  await requireMemberOrThrow();
+
+  if (!Array.isArray(inputs) || inputs.length === 0) {
+    return { ok: false, error: "Select at least one valid item to import." };
+  }
+
+  if (inputs.length > CSV_MAX_ROWS) {
+    return {
+      ok: false,
+      error: `Cannot import more than ${CSV_MAX_ROWS} items at once.`,
+    };
+  }
+
+  const validated: ParsedItemInput[] = [];
+  for (let i = 0; i < inputs.length; i += 1) {
+    const parsed = itemFormSchema.safeParse(inputs[i]);
+    if (!parsed.success) {
+      return {
+        ok: false,
+        error: `Item ${i + 1}: ${parsed.error.issues[0]?.message ?? "Invalid item details."}`,
+      };
+    }
+    validated.push(parsed.data);
+  }
+
+  const db = getDb();
+
+  try {
+    await db.transaction(async (tx) => {
+      const itemRows = validated.map((data) => ({
+        id: crypto.randomUUID(),
+        title: data.title,
+        ownerMemberId: data.ownerMemberId,
+        categoryId: data.categoryId,
+        idLast4: data.idLast4,
+        issueDate: data.issueDate,
+        lastPremiumDueDate: data.lastPremiumDueDate,
+        expiryDate: data.expiryDate,
+        amount: data.amount !== null ? data.amount.toFixed(2) : null,
+        paymentFrequency: data.paymentFrequency,
+        offsetsOverride: data.offsetsOverride,
+        notes: data.notes,
+      }));
+
+      await tx.insert(items).values(itemRows);
+
+      const watcherRows = validated.flatMap((data, index) =>
+        data.watcherMemberIds.map((memberId) => ({
+          itemId: itemRows[index].id,
+          memberId,
+        }))
+      );
+
+      if (watcherRows.length > 0) {
+        await tx.insert(itemWatchers).values(watcherRows);
+      }
+    });
+  } catch {
+    return {
+      ok: false,
+      error:
+        "Could not save imported items. Check that all referenced members and categories still exist.",
+    };
+  }
+
+  revalidateItemViews();
+  const count = validated.length;
+  return {
+    ok: true,
+    importedCount: count,
+    message: `Imported ${count} item${count === 1 ? "" : "s"}.`,
+  };
 }
 
 export async function deleteAllItemsAction(): Promise<ItemActionResult> {
