@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/card";
 import { FyTrackerTable } from "@/components/dashboard/fy-tracker-table";
 import { ExpiryBadge } from "@/components/items/expiry-badge";
+import { RefreshButton } from "@/components/refresh-button";
 import { ItemFormDialog } from "@/components/items/item-form-dialog";
 import { RenewItemDialog } from "@/components/items/renew-item-dialog";
 import { formatDisplayDate } from "@/lib/dates";
@@ -189,13 +190,16 @@ export function DashboardClient({
           </span>
         </div>
 
-        <Button
-          onClick={openAddItem}
-          className="w-fit rounded-full px-4 shadow-sm"
-        >
-          <PlusIcon />
-          Add item
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <RefreshButton scope="dashboard" />
+          <Button
+            onClick={openAddItem}
+            className="w-fit rounded-full px-4 shadow-sm"
+          >
+            <PlusIcon />
+            Add item
+          </Button>
+        </div>
       </div>
 
       {/* Main 2-Column Area: FY Matrix (left) + Categories Overview (right) */}

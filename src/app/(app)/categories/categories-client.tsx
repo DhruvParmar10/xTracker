@@ -8,6 +8,7 @@ import { CategoryIconPicker } from "@/components/categories/category-icon-picker
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { RefreshButton } from "@/components/refresh-button";
 import { toast } from "@/components/ui/toast";
 import {
   Card,
@@ -176,13 +177,16 @@ export function CategoriesClient({
           Configure document categories and default reminder offsets (days
           before expiry).
         </p>
-        <Button
-          onClick={openCreateDialog}
-          className="rounded-full px-4 shadow-sm"
-        >
-          <PlusIcon />
-          Add category
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <RefreshButton scope="categories" />
+          <Button
+            onClick={openCreateDialog}
+            className="rounded-full px-4 shadow-sm"
+          >
+            <PlusIcon />
+            Add category
+          </Button>
+        </div>
       </div>
 
       <Card className="overflow-hidden rounded-2xl border-slate-200/80 bg-white shadow-xs">

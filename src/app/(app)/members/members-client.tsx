@@ -13,6 +13,7 @@ import { Controller, useForm } from "react-hook-form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { RefreshButton } from "@/components/refresh-button";
 import { toast } from "@/components/ui/toast";
 import {
   Card,
@@ -167,13 +168,16 @@ export function MembersClient({
           Manage household members, E.164 WhatsApp numbers, alert opt-ins, and
           invited Gmail accounts.
         </p>
-        <Button
-          onClick={openCreateDialog}
-          className="rounded-full px-4 shadow-sm"
-        >
-          <PlusIcon />
-          Add member
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <RefreshButton scope="members" />
+          <Button
+            onClick={openCreateDialog}
+            className="rounded-full px-4 shadow-sm"
+          >
+            <PlusIcon />
+            Add member
+          </Button>
+        </div>
       </div>
 
       <Card className="overflow-hidden rounded-2xl border-slate-200/80 bg-white shadow-xs">

@@ -50,6 +50,7 @@ import { ExpiryBadge } from "@/components/items/expiry-badge";
 import { ItemFormDialog } from "@/components/items/item-form-dialog";
 import { RenewItemDialog } from "@/components/items/renew-item-dialog";
 import { ScanDocumentDialog } from "@/components/items/scan-document-dialog";
+import { RefreshButton } from "@/components/refresh-button";
 import { formatDisplayDate } from "@/lib/dates";
 import { getCategoryVisual } from "@/lib/items/category-visuals";
 import { formatInr, getFrequencyShortLabel } from "@/lib/items/financial-year";
@@ -202,6 +203,7 @@ export function ItemsClient({
               Dev: Delete all
             </Button>
           ) : null}
+          <RefreshButton scope="items" />
           <Button
             type="button"
             variant="outline"
